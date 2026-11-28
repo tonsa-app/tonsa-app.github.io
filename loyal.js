@@ -241,3 +241,4 @@ const LoyalCard=(()=>{
 @media (prefers-reduced-motion:reduce){.lc-in-pop,.lc-in-ink,.lc-in-shine,.lc-shine::after{animation:none}.lc-flip{transition:none}}`;
   return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState};
 })();
+window.LoyalCard=LoyalCard;
