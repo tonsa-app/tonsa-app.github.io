@@ -122,10 +122,10 @@ function render(data) {
   $('reqs').innerHTML = data.requests.length ? `<h2>طلبات ترقية 🔔</h2>` + data.requests.map((r) => {
     const c = byId[r.cafe_id] || {};
     return `<div class="card req"><div class="row"><div><b>${esc(c.name)}</b> يبي <b>${planLabel(r.plan)}</b>
-      <div class="meta">${date(r.created_at)} · رمز ${esc(c.code)}</div></div>
+      <div class="meta">${date(r.created_at)} · رمز ${esc(c.code)}${r.months ? ` · ${r.months === 12 ? 'سنة' : r.months + ' شهر'}` : ''}${r.amount ? ` · ${esc(r.amount)} ريال` : ''}${r.method ? ` · ${({transfer:'تحويل بنكي',whatsapp:'واتساب',card:'بطاقة',mada:'مدى',applepay:'Apple Pay'})[r.method] || ''}` : ''}</div></div>
       ${c.owner_phone ? `<a href="${wa(c.owner_phone, `أهلًا ${c.name}، وصلنا طلبكم لـ${planLabel(r.plan)} 🙌`)}" target="_blank"><button class="teal" style="flex:0 0 auto">واتساب</button></a>` : ''}
       <button class="soft" style="flex:0 0 auto" data-dismiss="${r.id}">تجاهل</button></div>
-      <p class="meta">بعد ما يدفع، فعّل الباقة من كرت الكوفي تحت.</p></div>`;
+      <p class="meta">بعد ما يدفع، فعّل الباقة من كرت الكوفي تحت${r.months ? ` (اختر ${r.months} شهر)` : ''}.</p></div>`;
   }).join('') : '';
 
   // قرّب يخلص: اشتراكات تخلص خلال ٧ أيام، أو خلصت آخر ١٤ يوم وما تجددت
