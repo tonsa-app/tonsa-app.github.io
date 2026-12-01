@@ -5,7 +5,7 @@
 <title>تذكرة طلبك — Tonsa</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="/loyal.js"></script>
 <style>
@@ -75,6 +75,12 @@ button,.btn{display:flex;align-items:center;justify-content:center;gap:8px;width
 .remind .link{background:none;color:var(--muted);min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 footer{margin-top:auto;padding-top:26px;color:var(--muted);font-size:13px}
 footer a{color:inherit}
+
+/* هوية Tonsa: أرضية دافية، وعناوين وأرقام بخط Alexandria */
+:root{--ground:#FBF6F4}
+@media (prefers-color-scheme:dark){:root{--ground:#140F11}}
+h1,h2,.num,.stub b,.disp{font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
+h1{font-weight:900;line-height:1.3}.num{font-weight:900;line-height:1.2}
 </style></head><body>
 <div class="shop"><i aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm0 19a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22z"/></svg></i><span id="shop">Tonsa</span></div>
 <main class="wrap" id="wrap">

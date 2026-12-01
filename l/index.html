@@ -5,7 +5,7 @@
 <title>بطاقة الأختام — Tonsa</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="/loyal.js"></script>
 <style>
@@ -32,6 +32,12 @@ h1{font-size:24px;margin:8px 0 2px;text-align:center}.sub{color:var(--muted);tex
 .confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}}
+
+/* هوية Tonsa: أرضية دافية، وعناوين وأرقام بخط Alexandria */
+:root{--ground:#FBF6F4}
+@media (prefers-color-scheme:dark){:root{--ground:#140F11}}
+h1,h2,.num,.stub b,.disp{font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
+h1{font-weight:900;line-height:1.3}.num{font-weight:900;line-height:1.2}
 </style>
 </head><body>
 <main id="app" style="width:100%;display:flex;flex-direction:column;align-items:center">

@@ -4,7 +4,7 @@
 <title>سجّل سيارتك — Tonsa</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--red:#E5303C;--saffron:#F5B82E;--sink:#1F1200;--ground:#F2F2F7;--paper:#fff;--ink:#1B1418;--muted:#6B6268;--line:rgba(127,127,127,.22)}
 @media (prefers-color-scheme:dark){:root{--ground:#111;--paper:#1F1B1D;--ink:#F6EFEC;--muted:#B5AAAE}}
@@ -61,6 +61,12 @@ input:focus{outline:none;border-color:var(--red)}
 .msg{text-align:center;margin-top:60px}.msg b{display:block;font-size:22px;margin-bottom:6px}
 :focus-visible{outline:3px solid var(--saffron);outline-offset:3px}
 [hidden]{display:none!important}
+
+/* هوية Tonsa: أرضية دافية، وعناوين وأرقام بخط Alexandria */
+:root{--ground:#FBF6F4}
+@media (prefers-color-scheme:dark){:root{--ground:#140F11}}
+h1,h2,.num,.stub b,.disp{font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
+h1{font-weight:900;line-height:1.3}.num{font-weight:900;line-height:1.2}
 </style></head><body>
 <div class="shop"><i aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11v6a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H8v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zm2.2-1h9.6l-1-3H8.2zM7.5 14a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zm9 0a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4z"/></svg></i><span id="shop">Tonsa</span></div>
 
