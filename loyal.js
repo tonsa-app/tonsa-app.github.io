@@ -158,8 +158,7 @@ const LoyalCard=(()=>{
     const cls=`lc lc-c-${corners}${shine?' lc-shine':''}`;
     const W=Math.min(o.width||304,304);
     let qr='';
-    if(o.qr&&c.member&&window.qrcode){const q=qrcode(0,'M');q.addData('TONSA:'+c.member);q.make();
-      qr=`<div class="lc-qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}<b>${esc(String(c.member).replace(/(\d{3})(?=\d)/g,'$1 '))}</b></div>`;}
+    if(o.qr&&c.member&&window.qrcode) qr=`<div class="lc-qr">${qrInner(c)}</div>`;
     const head=`<div class="lc-top">${logo}<div class="lc-tt"><b class="lc-name">${esc(title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`;
     const front=`<div class="${cls} lc-front" style="${style}">
       ${head}<div class="lc-count"><small>${ar?'الأختام':'Stamps'}</small><bdi dir="ltr"><b>${D(n)}</b><i>/${D(goal)}</i></bdi></div></div>
@@ -239,6 +238,10 @@ const LoyalCard=(()=>{
 .lc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:6px;vertical-align:1px}
 .lc-note{opacity:.7;font-size:13px!important}
 @media (prefers-reduced-motion:reduce){.lc-in-pop,.lc-in-ink,.lc-in-shine,.lc-shine::after{animation:none}.lc-flip{transition:none}}`;
-  return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState};
+  // باركود البطاقة: رقم العضوية + ٦ أرقام تتغير كل ٣٠ ثانية (عشان صورة الشاشة ما تنفع)
+  function qrInner(c){const code=String(c.member)+(c.otp||'');const q=qrcode(0,'M');q.addData('TONSA:'+code);q.make();
+    return `${q.createSvgTag({cellSize:4,margin:0,scalable:true})}<b>${esc(code.replace(/(\d{3})(?=\d)/g,'$1 '))}</b>`;}
+  function refreshQR(el,c){if(!el||!c||!c.member||!window.qrcode)return;el.querySelectorAll('.lc-qr').forEach(x=>x.innerHTML=qrInner(c));}
+  return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState,refreshQR};
 })();
 window.LoyalCard=LoyalCard;

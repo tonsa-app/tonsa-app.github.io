@@ -595,7 +595,7 @@ async function viewLoyalty() {
     + `<div class="loy">
       <div class="grid">
         <section class="card"><h2>ختم أو مكافأة</h2><p class="hint">اكتب رقم بطاقة العميل (تحت الباركود في بطاقته).</p>
-          <form class="row" id="mf" style="margin-top:12px"><label class="sr" for="mem">رقم البطاقة</label><input class="input grow" id="mem" inputmode="numeric" dir="ltr" placeholder="000 000" autocomplete="off" autofocus><button class="btn red" type="submit">افتح</button></form>
+          <form class="row" id="mf" style="margin-top:12px"><label class="sr" for="mem">رقم البطاقة</label><input class="input grow" id="mem" inputmode="numeric" dir="ltr" placeholder="امسح أو اكتب الرقم تحت الباركود" autocomplete="off" autofocus><button class="btn red" type="submit">افتح</button></form>
           <div id="member" style="margin-top:14px"><div class="row" style="gap:16px;align-items:center"><div class="empty-art" style="width:150px;flex:none">${Art.scene("loy2")}</div><p class="hint">الرقم مكتوب تحت الباركود في بطاقة العميل. افتحها وتقدر تختم أو تسلّمه مكافأته.</p></div></div></section>
         ${isManager() ? '<div class="grid g4" id="kpis"></div>' : ""}
         ${isManager() ? `<section class="card"><h2>عملاء غابوا</h2><p class="hint">كانوا يجون ٣ مرات أو أكثر، وآخر زيارة قبل ٣ أسابيع.</p><div id="lapsing">${pl.pro ? '<div class="spin"></div>' : lockCard("في الولاء الاحترافية", "تعرف مين وقف يجيك وتكلمه.")}</div></section>` : ""}
@@ -620,7 +620,17 @@ function loyPreview(L, stamps) {
 const mountCard = () => $$(".lc-host").forEach((h) => LoyalCard?.attach?.(h));
 async function member(action, btn, extra = {}) {
   const m = latin($("#mem").value).replace(/\D/g, ""); if (!m) return;
-  const r = await act(btn, () => loyalty(action, { member: m, ...extra }));
+  let r; busy(btn, true);
+  try { r = await loyalty(action, { member: m, ...extra }); }
+  catch (e) {
+    // صرف المكافأة يحتاج رقم المدير
+    if (e.code === "need_manager") return modal(sheetHead("رقم المدير") + `<p>${esc(e.message)}</p><form id="mp" class="grid"><input class="input pin-input" id="mpv" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="رقم المدير"><button class="btn red" type="submit">تأكيد</button></form>`,
+      (mm, close) => { $("#mpv", mm).focus(); $("#mp", mm).onsubmit = (ev) => { ev.preventDefault(); const v = latin($("#mpv", mm).value); close(); member(action, null, { ...extra, manager_pin: v }); }; });
+    // الحد اليومي: المدير يقدر يزيد
+    if (e.code === "daily_limit" && C().role === "manager") return modal(sheetHead("الحد اليومي") + `<p>${esc(e.message)}</p><div class="row"><button class="btn red grow" id="y">اختم ولو</button><button class="btn line grow" data-close>لا</button></div>`,
+      (mm, close) => ($("#y", mm).onclick = () => { close(); member(action, null, { ...extra, over: true }); }));
+    toast(e.message); return;
+  } finally { busy(btn, false); }
   if (!r) return;
   if (r.recent) {
     return modal(sheetHead("ختمته قبل شوي") + `<p>هالبطاقة أخذت ختم قبل أقل من دقيقة. تبي تختم مرة ثانية؟</p><div class="row"><button class="btn red grow" id="y">اختم</button><button class="btn line grow" data-close>لا</button></div>`,
@@ -845,7 +855,8 @@ function viewSettings() {
       <section class="card grid"><h2>الأرقام السرية</h2><p class="hint">لو حطيت رقم للمدير، رقم الموظفين يشوف الطلبات بس.</p>
         <div class="grid g2"><div class="field"><label for="mp">رقم المدير</label><input class="input pin-input" id="mp" type="password" inputmode="numeric" maxlength="6" placeholder="${isPro() ? "••••" : "الاحترافية"}" ${isPro() ? "" : "disabled"}></div>
         <div class="field"><label for="sp">رقم الموظفين</label><input class="input pin-input" id="sp" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div></div>
-        <button class="btn line" id="s2">غيّر الأرقام</button></section>` : ""}
+        <div class="row wrap"><button class="btn line" id="s2">غيّر الأرقام</button><button class="btn line" id="lall">${I("out")} طلّع كل الأجهزة</button></div>
+        <p class="hint">لو انسرق جوال أو ترك موظف الشغل: تختار أرقام جديدة، وكل الأجهزة ترجع لشاشة الدخول.</p></section>` : ""}
       ${!isLoyaltyOnly() ? `<section class="card"><div class="opt"><div class="grow"><b>صوت الطلب الجديد</b><span>يرن لما يجي طلب</span></div><label class="toggle"><input type="checkbox" id="snd" ${c.prefs?.new_order_sound !== false ? "checked" : ""} aria-label="صوت الطلب الجديد"><span></span></label></div>
         ${mgr ? `<div class="opt" style="border-top:1px solid var(--line)"><div class="grow"><b>تنبيه لو العميل زعلان</b><span>${isPro() ? "لما يقيّم بـ 😞 أو 😕 وأنت فاتح الطلبات" : "في الاحترافية"}</span></div><label class="toggle"><input type="checkbox" id="sadA" ${c.prefs?.sad_alert !== false && isPro() ? "checked" : ""} ${isPro() ? "" : "disabled"} aria-label="تنبيه لو العميل زعلان"><span></span></label></div>` : ""}</section>` : ""}
       <section class="card"><h2>الحساب</h2><div class="list"><div><span class="grow">رمز المحل</span><b dir="ltr">${esc(c.code)}</b></div><div><span class="grow">صلاحيتك</span><b>${mgr ? "مدير" : "كاشير"}</b></div>
@@ -869,6 +880,15 @@ function viewSettings() {
       if (!mp && !sp) return toast("اكتب رقم جديد");
       act(e.currentTarget, async () => { await staff("settings", x); if (mp) S.session.pin = mp; else if (sp && !C().roles_on) S.session.pin = sp; save(); S.cafe = (await staff("login")).cafe; $("#mp").value = $("#sp").value = ""; }, "تغيّرت الأرقام");
     };
+    $("#lall").onclick = () => modal(sheetHead("طلّع كل الأجهزة") + `<p>اختر أرقام جديدة. أي جهاز على الأرقام القديمة يطلع على طول.</p><form id="la" class="grid">
+      ${C().roles_on ? `<div class="field"><label for="nm">رقم المدير الجديد</label><input class="input pin-input" id="nm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>` : ""}
+      <div class="field"><label for="ns">رقم ${C().roles_on ? "الموظفين" : "المحل"} الجديد</label><input class="input pin-input" id="ns" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></div>
+      <button class="btn red" type="submit">طلّعهم</button></form>`, (mm, close) => {
+      $("#la", mm).onsubmit = (ev) => { ev.preventDefault();
+        const x = { new_staff_pin: latin($("#ns", mm).value) }; if (C().roles_on) x.new_manager_pin = latin($("#nm", mm).value);
+        act(ev.submitter, async () => { const r = await staff("logout_all", x); S.session.pin = r.pin; save(); S.cafe = (await staff("login")).cafe; close(); }, "طلعت كل الأجهزة. هذا الجهاز صار على الرقم الجديد");
+      };
+    });
     if (wash) services();
     if (wash && isPro()) bindWash();
     if (!isLoyaltyOnly() && isPro()) ads();

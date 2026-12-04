@@ -110,7 +110,7 @@ function render(c){
     else if(c.rewards<last.rewards) toast(T('🎁 استمتع بمكافأتك','🎁 Enjoy your reward'));
     try{navigator.vibrate&&navigator.vibrate([40,40,80])}catch(e){}
   }
-  if(last && c.stamps===last.stamps && c.rewards===last.rewards && c.name===last.name) return;
+  if(last && c.stamps===last.stamps && c.rewards===last.rewards && c.name===last.name){ LoyalCard.refreshQR($('card'),c); return; }
   last=c;
   const name=c.shop&&c.shop.name||'';
   document.title=T('بطاقة ','Card · ')+name;

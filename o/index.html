@@ -218,7 +218,7 @@ async function loadCard(){
   const c=await rpc('get_card',{p_order:id,p_device:DEV});
   if(!c||!c.on){ $('loyal').hidden=true; return; }
   const key=c.stamps+'/'+c.rewards;
-  if(key===lyKey) return; lyKey=key;
+  if(key===lyKey){ LoyalCard.refreshQR($('loyal'),c); return; } lyKey=key;
   const L=$('loyal'); L.hidden=false;
   L.innerHTML=LoyalCard.html(c,{ar:isAr,qr:true,prev:lyShown>=0?lyShown:null,wash:!!(lastJ&&lastJ.kind==='carwash')});
   LoyalCard.attach(L);
@@ -234,6 +234,7 @@ async function load(){
   }
   lastJ=j;
   if(j.status!==lyStatus){ lyStatus=j.status; setTimeout(loadCard, j.status==='ready'?1500:0); }
+  if(lyKey && !document.hidden && Date.now()-(loadCard.at||0)>20000){ loadCard.at=Date.now(); loadCard(); }
   $('num').textContent=String(j.number??'—');
   if(j.kind==='carwash') wash(j);
   if(j.cafe&&j.cafe.name){ $('shop').textContent=j.cafe.name; document.title=T('طلب ')+j.number+' — '+j.cafe.name; }
