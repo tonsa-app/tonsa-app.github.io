@@ -27,13 +27,20 @@ button:disabled{opacity:.6}
 .err{min-height:26px;margin:14px 0 0;color:#FFD3D6;font-weight:700;text-align:center}
 .how{display:flex;gap:18px;justify-content:center;margin-top:auto;padding-top:26px;opacity:.75;font-size:13px;text-align:center}
 .how span{display:grid;gap:4px;justify-items:center;max-width:90px}.how svg{width:26px;height:26px}
+.auto{text-align:center;opacity:.85}.spin{width:34px;height:34px;margin:10px auto;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--a);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.pick{width:min(340px,100%)}.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick-grid button{min-height:96px;border-radius:24px;background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);font:900 40px Alexandria}
+.pick-grid button:only-child{grid-column:1/-1}
+.other{margin-top:14px;background:none!important;box-shadow:none!important;color:#fff!important;opacity:.75;font:700 15px "IBM Plex Sans Arabic"!important;min-height:44px!important;text-decoration:underline}
 .shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
 :focus-visible{outline:3px solid var(--a);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div class="shop"><span class="logo" id="logo">T</span><span id="shop">…</span></div>
 <h1 id="h1">وش رقم طلبك؟</h1><p class="sub" id="sub">مكتوب على فاتورتك. نرن على جوالك أول ما يجهز.</p>
-<form class="pager" id="f"><div class="lcd"><small id="lcdT">رقم الطلب</small><label for="n" style="position:absolute;width:1px;height:1px;overflow:hidden">رقم الطلب</label><input id="n" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="٠٠" autofocus></div>
+<div class="pick" id="pick" hidden><div class="pick-grid" id="pickGrid"></div><button type="button" class="other" id="other">رقمي مو موجود</button></div>
+<div class="auto" id="auto" aria-live="polite"><div class="spin"></div><p id="autoT">ندوّر على طلبك…</p></div>
+<form class="pager" id="f" hidden><div class="lcd"><small id="lcdT">رقم الطلب</small><label for="n" style="position:absolute;width:1px;height:1px;overflow:hidden">رقم الطلب</label><input id="n" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="٠٠"></div>
   <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><button type="submit" id="go">تابع طلبي</button><p class="err" id="err" role="alert"></p></form>
 <div class="how" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>بدون تطبيق</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>يرن لما يجهز</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Tonsa</span></div>
 <script>
@@ -52,6 +59,22 @@ if(en){ document.documentElement.lang="en"; document.documentElement.dir="ltr"; 
   if(/^#[0-9a-f]{6}$/i.test(t.accent||"")) r.setProperty("--a",t.accent);
   if(/^#[0-9a-f]{6}$/i.test(t.background||"")&&t.style!=="light") r.setProperty("--bg",t.background);
   if(j.logo){ const im=new Image(); im.src=j.logo; im.alt=""; $("logo").textContent=""; $("logo").appendChild(im); } else $("logo").textContent=j.name.trim().charAt(0);
+})();
+// تلقائي: لو فيه طلب واحد جديد ما مسحه أحد، يفتح على طول. لو أكثر، يختار رقمه بضغطة
+const AR=(x)=>String(x).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+const manual=()=>{ $("auto").hidden=true; $("pick").hidden=true; $("f").hidden=false; $("h1").textContent=en?"What's your order number?":"وش رقم طلبك؟"; $("sub").textContent=en?"It's on your receipt. Your phone rings when it's ready.":"مكتوب على فاتورتك. نرن على جوالك أول ما يجهز."; setTimeout(()=>$("n").focus(),50); };
+(async()=>{
+  $("h1").textContent=en?"One moment":"لحظة"; $("sub").textContent="";
+  const list=await rpc("recent_orders",{p_code:C})||[];
+  if(list.length===1){ $("autoT").textContent=en?"Found it! Opening your order…":"لقيناه! نفتح طلبك…"; location.replace("/o/?id="+list[0].id); return; }
+  if(list.length>1){
+    $("auto").hidden=true; $("pick").hidden=false;
+    $("h1").textContent=en?"Which one is yours?":"أي واحد طلبك؟"; $("sub").textContent=en?"Tap your order number":"اضغط على رقم طلبك";
+    $("pickGrid").innerHTML=list.map(o=>`<button type="button" data-id="${o.id}">${AR(String(o.number).replace(/[<>&"]/g,""))}</button>`).join("");
+    $("pickGrid").onclick=(e)=>{ const b=e.target.closest("[data-id]"); if(b) location.href="/o/?id="+b.dataset.id; };
+    $("other").onclick=manual; return;
+  }
+  manual();
 })();
 $("f").onsubmit=async(e)=>{
   e.preventDefault(); const n=latin($("n").value); $("err").textContent="";
