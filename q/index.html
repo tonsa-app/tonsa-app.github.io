@@ -1,27 +1,27 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12050A">
+<meta name="theme-color" content="#0E231C">
 <meta name="apple-itunes-app" content="app-id=6838883741">
 <title>تابع طلبك — Tonsa</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--p:#E5303C;--a:#F5B82E;--bg:#12050A}
+:root{--p:#1F4A3C;--a:#F5B82E;--bg:#0E231C}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%}
 body{min-height:100dvh;background:radial-gradient(120% 70% at 50% -10%,var(--p),var(--bg) 72%);color:#fff;font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))}
 .shop{display:flex;align-items:center;gap:10px;font-weight:700}
-.logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;font:900 19px Alexandria;overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
-h1{font:900 30px/1.2 Alexandria;margin:26px 0 4px;text-align:center}
+.logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;font:900 19px 'Noto Kufi Arabic';overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
+h1{font:900 30px/1.2 'Noto Kufi Arabic';margin:26px 0 4px;text-align:center}
 .sub{opacity:.75;margin:0 0 22px;text-align:center}
 /* جهاز بيجر: الرقم يطلع على شاشته */
 .pager{width:min(320px,100%);background:linear-gradient(170deg,color-mix(in srgb,var(--p) 85%,#fff) ,var(--p) 40%,color-mix(in srgb,var(--p) 70%,#000));border-radius:44px;padding:22px 22px 26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.35)}
 .lcd{position:relative;background:#1A2318;border-radius:18px;padding:14px 16px;box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
 .lcd small{display:block;color:#9CC79A;opacity:.7;font-weight:700;font-size:12px}
-.lcd input{width:100%;background:none;border:0;outline:none;color:#C8F5C2;text-shadow:0 0 12px rgba(160,255,150,.55);font:900 54px/1.15 Alexandria;letter-spacing:.06em;text-align:center;caret-color:var(--a)}
+.lcd input{width:100%;background:none;border:0;outline:none;color:#C8F5C2;text-shadow:0 0 12px rgba(160,255,150,.55);font:900 54px/1.15 'Noto Kufi Arabic';letter-spacing:.06em;text-align:center;caret-color:var(--a)}
 .lcd input::placeholder{color:rgba(200,245,194,.18)}
 .dots{display:flex;justify-content:center;gap:10px;margin:18px 0 16px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(0,0,0,.25)}
-button{width:100%;min-height:58px;border:0;border-radius:999px;background:var(--a);color:#2B1A00;font:900 19px Alexandria;cursor:pointer;box-shadow:0 6px 0 color-mix(in srgb,var(--a) 60%,#000)}
+button{width:100%;min-height:58px;border:0;border-radius:999px;background:var(--a);color:#2B1A00;font:900 19px 'Noto Kufi Arabic';cursor:pointer;box-shadow:0 6px 0 color-mix(in srgb,var(--a) 60%,#000)}
 button:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--a) 60%,#000)}
 button:disabled{opacity:.6}
 .err{min-height:26px;margin:14px 0 0;color:#FFD3D6;font-weight:700;text-align:center}
@@ -29,7 +29,7 @@ button:disabled{opacity:.6}
 .how span{display:grid;gap:4px;justify-items:center;max-width:90px}.how svg{width:26px;height:26px}
 .auto{text-align:center;opacity:.85}.spin{width:34px;height:34px;margin:10px auto;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:var(--a);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 .pick{width:min(340px,100%)}.pick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.pick-grid button{min-height:96px;border-radius:24px;background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);font:900 40px Alexandria}
+.pick-grid button{min-height:96px;border-radius:24px;background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2);font:900 40px 'Noto Kufi Arabic'}
 .pick-grid button:only-child{grid-column:1/-1}
 .other{margin-top:14px;background:none!important;box-shadow:none!important;color:#fff!important;opacity:.75;font:700 15px "IBM Plex Sans Arabic"!important;min-height:44px!important;text-decoration:underline}
 .shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
