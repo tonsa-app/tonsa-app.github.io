@@ -242,6 +242,13 @@ const LoyalCard=(()=>{
   function qrInner(c){const code=String(c.member)+(c.otp||'');const q=qrcode(0,'M');q.addData('TONSA:'+code);q.make();
     return `${q.createSvgTag({cellSize:4,margin:0,scalable:true})}<b>${esc(code.replace(/(\d{3})(?=\d)/g,'$1 '))}</b>`;}
   function refreshQR(el,c){if(!el||!c||!c.member||!window.qrcode)return;el.querySelectorAll('.lc-qr').forEach(x=>x.innerHTML=qrInner(c));}
-  return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState,refreshQR};
+  // زر "أضف إلى Apple Wallet" (للآيفون بس)
+  function walletBtn(shop,dev,ar){
+    const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(!ios||!shop||!dev)return'';
+    const u='https://mqwtgwqyohrrvfjqwtgm.supabase.co/functions/v1/pass/card?s='+encodeURIComponent(shop)+'&d='+encodeURIComponent(dev);
+    return `<a class="lc-wallet" href="${u}" aria-label="${ar?'أضف البطاقة إلى Apple Wallet':'Add to Apple Wallet'}"><svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><rect x="1" y="1" width="30" height="22" rx="4" fill="#fff"/><rect x="1" y="4" width="30" height="5" fill="#3E8EDE"/><rect x="1" y="8" width="30" height="5" fill="#F5B82E"/><rect x="1" y="12" width="30" height="5" fill="#2DB46E"/><rect x="1" y="16" width="30" height="7" rx="3" fill="#E5303C"/></svg><span><small>${ar?'أضف إلى':'Add to'}</small><b dir="ltr">Apple Wallet</b></span></a>`;
+  }
+  return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState,refreshQR,walletBtn};
 })();
 window.LoyalCard=LoyalCard;

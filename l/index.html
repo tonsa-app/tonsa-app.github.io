@@ -38,11 +38,15 @@ h1{font-size:24px;margin:8px 0 2px;text-align:center}.sub{color:var(--muted);tex
 @media (prefers-color-scheme:dark){:root{--ground:#140F11}}
 h1,h2,.num,.stub b,.disp{font-family:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;letter-spacing:0}
 h1{font-weight:900;line-height:1.3}.num{font-weight:900;line-height:1.2}
+.lc-wallet{display:inline-flex;align-items:center;gap:10px;margin:16px auto 4px;padding:9px 18px;border-radius:12px;background:#000;color:#fff;text-decoration:none;line-height:1.1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.lc-wallet small{display:block;font-size:11px;opacity:.85}.lc-wallet b{font-size:17px;font-weight:600}
+.lc-wallet:focus-visible{outline:3px solid #E5303C;outline-offset:3px}
 </style>
 </head><body>
 <main id="app" style="width:100%;display:flex;flex-direction:column;align-items:center">
   <h1 id="title">لحظة…</h1><p class="sub" id="sub"></p>
   <div id="card" style="width:100%;display:flex;justify-content:center"></div>
+  <div id="wallet" style="text-align:center"></div>
   <form class="join" id="join" hidden>
     <label for="nm">اسمك (اختياري)</label>
     <input id="nm" maxlength="30" autocomplete="given-name" placeholder="مثلًا: ياسر">
@@ -102,6 +106,7 @@ function bellUI(c){
 }
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,3500);}
 function render(c){
+  if(!$('wallet').innerHTML) $('wallet').innerHTML=LoyalCard.walletBtn(c.shop&&c.shop.code,DEV,isAr);
   const prev=last?last.stamps:null;
   if(last && (c.stamps!==last.stamps||c.rewards!==last.rewards)){
     if(c.rewards>last.rewards){ toast(T('🎉 كمّلت البطاقة! مكافأتك جاهزة','🎉 Card complete! Your reward is ready')); confetti(); }
