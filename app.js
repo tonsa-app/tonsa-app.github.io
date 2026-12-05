@@ -160,7 +160,7 @@ const ROUTES = [
   { id: "screens", t: () => "الشاشات", icon: "screens", show: () => !isLoyaltyOnly() },
   { id: "loyalty", t: () => "الولاء", icon: "loyalty", show: () => true },
   { id: "reports", t: () => "التقارير", icon: "reports", show: () => isManager() && !isLoyaltyOnly() },
-  { id: "design", t: () => "التصميم", icon: "design", show: () => isManager() && !isLoyaltyOnly(), lock: () => !isPro() },
+  { id: "design", t: () => "التصميم", icon: "design", show: () => isManager() },
   { id: "settings", t: () => "الإعدادات", icon: "settings", show: () => true },
   { id: "plan", t: () => "الباقة", icon: "plan", show: () => isManager() },
 ];
@@ -741,7 +741,7 @@ async function viewLoyalty() {
           <div id="member" style="margin-top:14px"><div class="row" style="gap:16px;align-items:center"><div class="empty-art" style="width:150px;flex:none">${Art.scene("loy2")}</div><p class="hint">الرقم مكتوب تحت الباركود في بطاقة العميل. افتحها وتقدر تختم أو تسلّمه مكافأته.</p></div></div></section>
         ${isManager() ? '<div class="grid g4" id="kpis"></div>' : ""}
         ${isManager() ? `<section class="card"><h2>عملاء غابوا</h2><p class="hint">كانوا يجون ٣ مرات أو أكثر، وآخر زيارة قبل ٣ أسابيع.</p><div id="lapsing">${pl.pro ? '<div class="spin"></div>' : lockCard("في الولاء الاحترافية", "تعرف مين وقف يجيك وتكلمه.")}</div></section>` : ""}
-        ${isManager() ? '<section class="card" id="designer"></section>' : ""}
+        ${isManager() ? `<section class="card studio-link"><div class="grow"><h2>شكل البطاقة</h2><p class="hint">صمّمها في الاستوديو مع نقش، أو اختر من التصاميم الجاهزة.</p></div><a class="btn red" href="#design" id="toStudio">${I("sparkle")} افتح الاستوديو</a></section>` : ""}
       </div>
       <aside class="loy-stage" id="stage" aria-label="معاينة البطاقة"></aside>
     </div>`;
@@ -749,7 +749,8 @@ async function viewLoyalty() {
   if (isManager()) {
     loyalty("loyalty_stats").then((s) => ($("#kpis").innerHTML = [["بطاقات", s.cards], ["رجعوا مرة ثانية", s.returned], ["أختام آخر ٣٠ يوم", s.stamps_30d], ["مكافآت تنتظر", s.pending]].map(([t, v]) => `<div class="kpi"><small>${t}</small><b>${AR(v)}</b></div>`).join(""))).catch(() => {});
     if (pl.pro) loyalty("loyalty_lapsing").then((r) => ($("#lapsing").innerHTML = r.customers.length ? `<div class="list">${r.customers.map((c) => `<div><b class="grow">${esc(c.name || "عميل")}</b><span class="hint">${AR(c.visits)} زيارات · آخر مرة ${date(c.updated_at)}</span><bdi dir="ltr" class="hint">${esc(c.member)}</bdi></div>`).join("")}</div>` : '<p class="empty">ما فيه أحد غاب. ممتاز!</p>')).catch(() => {});
-    designer(L, pl);
+    $("#toStudio").onclick = () => { S.dView = "card"; };
+    $("#stage").innerHTML = studio(loyPreview(L), { p: L.color || "#121715", a: L.accent || "#D9BC84" }); mountCard();
   }
   if (!isManager()) { $("#stage").innerHTML = loyPreview(L); mountCard(); }
 }
@@ -803,7 +804,7 @@ const LOY_TPL = [
   { id: "gold", t: "ذهبي", color: "#1A1408", accent: "#F5B82E" },
 ];
 const LOY_ICONS = [["cup", "كوب"], ["iced", "مثلج"], ["croissant", "كرواسون"], ["donut", "دونات"], ["burger", "برقر"], ["pizza", "بيتزا"], ["icecream", "آيسكريم"], ["car", "سيارة"], ["drop", "قطرة"], ["sparkle", "لمعة"], ["star", "نجمة"], ["heart", "قلب"]];
-function designer(L0, pl, mode = S.lMode || "ai") {
+function designer(L0, pl, mode = S.lMode || "ai", embedded = false) {
   S.lMode = mode;
   if (!S.dL || S.dL._code !== C().code) S.dL = { on: false, goal: 10, bonus: 0, reward_ar: "", reward_en: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...L0, _code: C().code };
   const L = S.dL;
@@ -823,7 +824,7 @@ function designer(L0, pl, mode = S.lMode || "ai") {
     draw(); return;
   }
   const opt = (name, vals, cur) => `<div class="seg" role="group">${vals.map(([v, t]) => `<button type="button" data-k="${name}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
-  box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء وفي التطبيق على طول.</p></div>${modeSeg("manual")}
+  box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء وفي التطبيق على طول.</p></div>${embedded ? "" : modeSeg("manual")}
       <label class="toggle"><input type="checkbox" id="on" ${L.on ? "checked" : ""} aria-label="تشغيل بطاقة الولاء"><span></span></label></div>
     <div class="grid" style="margin-top:14px">
       <div class="field"><span class="label">الشكل</span><div class="tpls">${LOY_TPL.map((t) => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${L.color === t.color}"><i style="background:${t.color};--a:${t.accent}"></i>${t.t}</button>`).join("")}</div></div>
@@ -956,7 +957,7 @@ const PRESETS = [
 ];
 const TONES = [["tonsa", "Tonsa"], ["bell", "جرس"], ["chime", "رنين"], ["marimba", "ماريمبا"], ["harp", "هارب"], ["happy", "فرح"], ["soft", "هادي"], ["oriental", "شرقي"], ["digital", "رقمي"], ["alert", "تنبيه"], ["cup", "فنجال"], ["drops", "قطرات"], ["horn", "بوق"]];
 // المصمم يعدّل على نفس المسودة اللي في اليدوي، فالتنقل بينهم ما يضيّع شي
-const modeSeg = (cur) => `<div class="seg dz-mode" role="group" aria-label="طريقة التصميم"><button type="button" data-mode="ai" aria-pressed="${cur === "ai"}">${I("sparkle")} المصمم</button><button type="button" data-mode="manual" aria-pressed="${cur === "manual"}">يدوي</button></div>`;
+const modeSeg = (cur, withKits = false) => `<div class="seg dz-mode" role="group" aria-label="طريقة التصميم"><button type="button" data-mode="ai" aria-pressed="${cur === "ai"}">${I("sparkle")} نقش</button>${withKits ? `<button type="button" data-mode="kits" aria-pressed="${cur === "kits"}">${I("star")} جاهزة</button>` : ""}<button type="button" data-mode="manual" aria-pressed="${cur === "manual"}">يدوي</button></div>`;
 function shopCtx() { let st = null; try { st = JSON.parse(localStorage.getItem("tonsa.setup." + C().code) || "null"); } catch {} const ob = C().onboarding || {}, t = ob.type || st?.type;
   return { name: C().name, kind: C().kind, city: C().prefs?.city || ob.city || "", type: { cafe: "coffee", restaurant: "restaurant", bakery: "bakery", juice: "juice", truck: "burger", wash: "carwash" }[t] || null }; }
 // استوديو المعاينة: الخلفية تتلوّن بألوان المحل، وبطاقة ألوان، وإشعار ينزل
@@ -970,54 +971,117 @@ function studio(inner, o) {
     <div class="st-chip">${o.label ? `<b>«${esc(o.label)}»</b>` : "<b>تصميمك</b>"}<span>${sw.map((c) => `<i style="background:${c}" title="${HEXN(c)}"></i>`).join("")}</span></div>
   </div>`;
 }
+// ألوان: نخلط لونين (للبطاقة اللي تمشي على هوية البيجر)
+const mixHex = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16)); const x = p(a), y = p(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join("").toUpperCase(); };
+const lumHex = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16) / 255); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+function cardFromTheme(T) { return T.style === "light" ? { color: T.primary, accent: lumHex(T.background) > .8 ? T.background : "#FFFFFF" } : { color: lumHex(T.background) < .06 ? mixHex(T.background, T.primary, .25) : T.background, accent: T.accent }; }
+
+// ===== مُخرجات الاستوديو: كل شي بنفس الهوية =====
+function pagerScreen(T, name) {
+  const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 70%)` : T.style === "solid" ? T.primary : T.background;
+  const ink = light ? "#1B1418" : "#fff";
+  return `<div class="screen-prev" style="background:${bg};color:${ink}"><div>${T.logo ? `<img src="${esc(T.logo)}" alt="" style="width:56px;height:56px;border-radius:16px;object-fit:cover;margin-bottom:8px">` : ""}<div style="font-weight:700;opacity:.85">${esc(name)}</div>
+    <div class="s" style="margin-top:14px">${esc(T.headline || "طلبك رقم")}</div>
+    <div style="font:700 ${T.layout === "minimal" ? 64 : 84}px/1 var(--num);color:${light ? T.primary : T.layout === "neon" ? T.accent : ink};${T.layout === "neon" ? `text-shadow:0 0 24px ${T.accent}` : ""}${T.layout === "ticket" ? `;background:${light ? "#fff" : "rgba(255,255,255,.12)"};border-radius:20px;padding:14px 22px;display:inline-block;margin-top:6px` : ""}">${AR(27)}</div>
+    <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div>`;
+}
+const OUT = {
+  pager: (T, L, n) => `<div class="phone-prev"><span class="st-island" style="--a:${T.accent}"><i></i><b>${AR(27)}</b><em>${esc((T.ready_title || "جاهز").slice(0, 12))}</em></span>${pagerScreen(T, n)}</div>`,
+  card: (T, L) => loyPreview(L),
+  tv: (T, L, n) => { const dark = T.style === "light" ? T.primary : T.background; return `<div class="tv-prev" style="--p:${T.primary};--a:${T.accent};--b:${dark}"><div class="tv-h"><span class="tv-lg">${T.logo ? `<img src="${esc(T.logo)}" alt="">` : esc(n.charAt(0))}</span><b>${esc(n)}</b><time>${AR("9:41")}</time></div>
+    <div class="tv-body"><div class="tv-hero"><small>جاهز الحين</small>${AR(27)}</div><div class="tv-tiles">${[26, 24, 22].map((x) => `<span>${AR(x)}</span>`).join("")}</div><div class="tv-prep"><small>نحضّره</small>${[28, 29, 30, 31].map((x) => `<span>${AR(x)}</span>`).join("")}</div></div>
+    <div class="tv-foot">امسح الكود عند الكاشير <em>وخل جوالك يرن</em></div></div><div class="tv-stand"></div>`; },
+  poster: (T, L, n) => `<div class="poster-prev" style="--p:${T.style === "light" ? T.primary : T.primary};--a:${T.accent}"><div class="pp-brand"><span>${T.logo ? `<img src="${esc(T.logo)}" alt="">` : esc(n.charAt(0))}</span>${esc(n)}</div>
+    <h4>لا تنتظر واقف<br>جوالك بيرن</h4><div class="pp-pager"><div class="pp-qr">${qrSVG(`${SITE}/q/?c=${C().code}`) || '<i></i>'}</div><div class="pp-dots"><i></i><i></i><i></i></div></div>
+    <div class="pp-steps"><span>امسح الكود</span><span>اكتب رقم طلبك</span><span>جوالك يرن</span></div><small class="pp-foot">بدون تطبيق · Tonsa</small></div>`,
+  notif: (T, L, n) => `<div class="lock-prev" style="--p:${T.primary};--b:${T.style === "light" ? T.primary : T.background}"><div class="lk-time">${AR("9:41")}</div><div class="lk-date">السبت ٥ ديسمبر</div>
+    <div class="lk-n"><span class="al-ic">${T.logo ? `<img src="${esc(T.logo)}" alt="">` : "T"}</span><div><div class="al-top"><b>Tonsa</b><small>الآن</small></div><b>${esc(T.ready_title || "طلبك جاهز 🎉")}</b><p>طلب رقم ${AR(27)} جاهز في ${esc(n)}، تفضل استلمه.</p></div></div>
+    <div class="lk-live" style="--a:${T.accent}"><b>${esc(n)}</b><span>${AR(27)}</span><em>${esc(T.ready_title || "جاهز")}</em><i></i></div></div>`,
+};
+const OUT_TABS = [["pager", "البيجر", "phone"], ["card", "البطاقة", "loyalty"], ["tv", "شاشة الانتظار", "tv"], ["poster", "اللوحة المطبوعة", "print"], ["notif", "التنبيه", "bell"]];
+
+function kitArt(k) {
+  const fx = window.TonsaDesigner?.fixPager?.(k.T); const T = { ...k.T, ...(fx?.patch || {}) };
+  const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 72%)` : T.style === "solid" ? T.primary : T.background;
+  return `<div class="kt-art" style="--p:${T.primary};--a:${T.accent};--b:${light ? T.primary : T.background}">
+    <div class="kt-phone" style="background:${bg};color:${light ? "#1B1418" : "#fff"}"><small>${esc(T.headline)}</small><b style="color:${light ? T.primary : T.layout === "neon" ? T.accent : "inherit"};${T.layout === "neon" ? `text-shadow:0 0 12px ${T.accent}` : ""}">${AR(27)}</b><em style="color:${T.accent}">${esc(T.ready_title)}</em></div>
+    <div class="kt-card" style="background:${k.L.color};color:${k.L.accent}"><span>${esc(C().name)}</span><div>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<i style="${i < 5 ? `background:${k.L.accent}` : `border:1.5px dashed ${k.L.accent}`}"></i>`).join("")}</div></div></div>`;
+}
+
 function viewDesign(mode = S.dMode || "ai") {
-  S.dMode = mode;
-  const main = $("#main");
+  S.dMode = mode; loyCSS();
+  const main = $("#main"), lo = isLoyaltyOnly();
+  const canTheme = isPro() && !lo, hasLoy = !!C().loyalty_plan?.active;
   if (!S.dT || S.dT._code !== C().code) S.dT = { primary: "#F03842", accent: "#FABD33", background: "#12050A", style: "glow", layout: "spotlight", sound: "tonsa", show_ready: true, ...(C().theme || {}), _code: C().code, _name: C().name };
-  const T = S.dT;
-  const locked = !isPro();
-  const seg = (k, vals) => `<div class="seg" role="group">${vals.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${T[k] === v}" ${locked ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
-  const txt = (k, label, ph, max) => `<div class="field"><label for="t_${k}">${label}</label><input class="input" id="t_${k}" data-t="${k}" maxlength="${max}" value="${esc(T[k] || "")}" placeholder="${esc(ph)}" ${locked ? "disabled" : ""}></div>`;
-  const manual = `<section class="card"><h2>قوالب جاهزة</h2><p class="hint">اختر واحد وعدّل عليه.</p><div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-p="${p[0]}" ${locked ? "disabled" : ""}><i style="background:${p[6] === "light" ? p[5] : `radial-gradient(circle at 50% 30%,${p[3]},${p[5]})`};color:${p[4]}">${p[1]}</i><span>${p[2]}</span></button>`).join("")}</div></section>
+  if (!S.dL || S.dL._code !== C().code) S.dL = { on: false, goal: 10, bonus: 0, reward_ar: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...(C().loyalty || {}), _code: C().code };
+  const T = S.dT, L = S.dL;
+  const tabs = OUT_TABS.filter(([k]) => lo ? ["card", "poster"].includes(k) : k !== "card" || hasLoy);
+  if (!tabs.some(([k]) => k === S.dView)) S.dView = tabs[0][0];
+  if (S.dSync === undefined) S.dSync = true;
+  const locked = !canTheme && !hasLoy;
+  const saveNote = lo ? (hasLoy ? "" : "التصميم يتحفظ مع اشتراك بطاقة الولاء.") : !isPro() ? "البيجر يتحفظ في الاحترافية" + (hasLoy ? "، والبطاقة تتحفظ عادي." : ".") : "";
+  const cats = window.TonsaKitCats || [];
+  const kitsHtml = `<section class="card kits-wrap"><div class="row wrap" style="justify-content:space-between;gap:10px"><div><h2>تصاميم جاهزة</h2><p class="hint">كل تصميم هوية كاملة: البيجر والبطاقة والشاشات واللوحة. اختر وحدة وعدّل عليها مع نقش.</p></div></div>
+      <div class="kt-cats" role="group">${cats.map(([k, t]) => `<button type="button" data-cat="${k}" aria-pressed="${(S.kitCat || "all") === k}">${t}</button>`).join("")}</div>
+      <div class="kt-grid">${(window.TonsaKits || []).filter((k) => (S.kitCat || "all") === "all" || k.cat === S.kitCat).map((k) => `<article class="kt${T._concept === k.name ? " on" : ""}">${kitArt(k)}<div class="kt-meta"><div class="grow"><b>${esc(k.name)}</b><small>${esc(k.tag)}</small></div><button type="button" class="btn sm ${T._concept === k.name ? "ink" : "red"}" data-kit="${k.id}">${T._concept === k.name ? I("check") + " مطبّق" : "طبّقه"}</button></div></article>`).join("")}</div></section>`;
+  const seg = (k, vals) => `<div class="seg" role="group">${vals.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${T[k] === v}" ${!canTheme ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
+  const txt = (k, label, ph, max) => `<div class="field"><label for="t_${k}">${label}</label><input class="input" id="t_${k}" data-t="${k}" maxlength="${max}" value="${esc(T[k] || "")}" placeholder="${esc(ph)}" ${!canTheme ? "disabled" : ""}></div>`;
+  const manual = lo ? "" : `<section class="card"><h2>قوالب جاهزة</h2><p class="hint">اختر واحد وعدّل عليه.</p><div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-p="${p[0]}" ${!canTheme ? "disabled" : ""}><i style="background:${p[6] === "light" ? p[5] : `radial-gradient(circle at 50% 30%,${p[3]},${p[5]})`};color:${p[4]}">${p[1]}</i><span>${p[2]}</span></button>`).join("")}</div></section>
       <section class="card grid"><h2>الهوية</h2>
         <div class="row wrap"><span class="logo" id="logoPrev" style="width:64px;height:64px;border-radius:18px;background:var(--field);display:grid;place-items:center;overflow:hidden">${T.logo ? `<img src="${esc(T.logo)}" alt="شعارك" style="width:100%;height:100%;object-fit:cover">` : I("plus")}</span>
-          <label class="btn line sm" ${locked ? 'aria-disabled="true"' : ""}>ارفع الشعار<input type="file" id="logo" accept="image/png,image/jpeg" class="sr" ${locked ? "disabled" : ""}></label>${T.logo ? '<button class="btn ghost sm" id="nologo">شيل الشعار</button>' : ""}</div>
-        <div class="field"><label for="nm">اسم المحل</label><input class="input" id="nm" maxlength="40" value="${esc(T._name)}" ${locked ? "disabled" : ""}></div>
-        <div class="colors">${[["primary", "الأساسي"], ["accent", "الثانوي"], ["background", "الخلفية"]].map(([k, t]) => `<label><input type="color" data-c="${k}" value="${T[k]}" ${locked ? "disabled" : ""}> ${t}</label>`).join("")}</div>
+          <label class="btn line sm" ${!canTheme ? 'aria-disabled="true"' : ""}>ارفع الشعار<input type="file" id="logo" accept="image/png,image/jpeg" class="sr" ${!canTheme ? "disabled" : ""}></label>${T.logo ? '<button class="btn ghost sm" id="nologo">شيل الشعار</button>' : ""}</div>
+        <div class="field"><label for="nm">اسم المحل</label><input class="input" id="nm" maxlength="40" value="${esc(T._name)}" ${!canTheme ? "disabled" : ""}></div>
+        <div class="colors">${[["primary", "الأساسي"], ["accent", "الثانوي"], ["background", "الخلفية"]].map(([k, t]) => `<label><input type="color" data-c="${k}" value="${T[k]}" ${!canTheme ? "disabled" : ""}> ${t}</label>`).join("")}</div>
         <div class="field"><span class="label">الأسلوب</span>${seg("style", [["glow", "توهج"], ["solid", "لون سادة"], ["light", "فاتح"]])}</div>
         <div class="field"><span class="label">الترتيب</span>${seg("layout", [["spotlight", "كلاسيك"], ["ticket", "تذكرة"], ["split", "نصّين"], ["minimal", "بسيط"], ["neon", "نيون"]])}</div>
       </section>
       <section class="card grid"><h2>الكلام</h2>
         ${txt("headline", "العنوان", "طلبك رقم", 40)}${txt("waiting_title", "وهو ينتظر", "نحضّر طلبك", 40)}${txt("ready_title", "لما يجهز", "طلبك جاهز!", 40)}${txt("ready_subtitle", "تحتها", "تفضّل استلمه من الكاونتر", 80)}${txt("instruction", "تعليمات المسح", "امسح الباركود عشان يوصلك تنبيه", 90)}
       </section>
-      <section class="card"><h2>نغمة النداء</h2><p class="hint">اضغط عشان تسمعها.</p><div class="row wrap">${TONES.map(([v, t]) => `<button type="button" class="btn sm ${T.sound === v ? "ink" : "line"}" data-tone="${v}" ${locked ? "disabled" : ""}>${I("play", "i")} ${t}</button>`).join("")}</div></section>`;
-  main.innerHTML = top("التصميم", "شكل التذكرة اللي يشوفها العميل في جواله، وشاشة الطلبات.", modeSeg(mode)) + (locked ? lockCard("الحفظ في الاحترافية", "جرّب المصمم وشوف المعاينة. شعارك وألوانك ونغمتك تتحفظ في الاحترافية.") + "<div style='height:16px'></div>" : "")
-    + `<div class="loy"><div class="grid">${mode === "ai" ? '<section class="card dz-card" id="dzHost"></section>' : manual}
-      <button class="btn red lg" id="save" ${locked ? "disabled" : ""}>احفظ التصميم</button>
-    </div><aside class="loy-stage" id="stage" aria-label="معاينة"></aside></div>`;
+      <section class="card"><h2>نغمة النداء</h2><p class="hint">اضغط عشان تسمعها.</p><div class="row wrap">${TONES.map(([v, t]) => `<button type="button" class="btn sm ${T.sound === v ? "ink" : "line"}" data-tone="${v}" ${!canTheme ? "disabled" : ""}>${I("play", "i")} ${t}</button>`).join("")}</div></section>`;
+  main.innerHTML = top("استوديو التصميم", "هوية وحدة تمشي على كل شي: البيجر، البطاقة، الشاشات، واللوحة المطبوعة.", modeSeg(mode, true))
+    + (saveNote ? `<div class="closed-bar" style="background:color-mix(in srgb,var(--saffron) 16%,var(--card))">${I("lock")}<span class="grow">${saveNote} تقدر تجرّب كل شي وتشوف المعاينة.</span>${isManager() ? '<a class="btn sm ink" href="#plan">الباقات</a>' : ""}</div>` : "")
+    + `<div class="loy studio-page"><div class="grid">
+      ${mode === "ai" ? '<section class="card dz-card" id="dzHost"></section>' : mode === "kits" ? kitsHtml : (S.dView === "card" || lo ? '<section class="card" id="designer"></section>' : manual)}
+      ${!lo && hasLoy ? `<label class="opt sync-opt"><div class="grow"><b>البطاقة تمشي على ألوان البيجر</b><span>لما تغيّر ألوان البيجر، البطاقة تتلوّن معه</span></div><span class="toggle"><input type="checkbox" id="sync" ${S.dSync ? "checked" : ""} aria-label="البطاقة تمشي على ألوان البيجر"><span></span></span></label>` : ""}
+      <button class="btn red lg" id="save" ${locked ? "disabled" : ""}>${I("check")} اعتمد الهوية</button>
+    </div><aside class="loy-stage" aria-label="معاينة"><div class="out-tabs" role="tablist">${tabs.map(([k, t, ic]) => `<button type="button" role="tab" data-out="${k}" aria-selected="${S.dView === k}">${I(ic)}<span>${t}</span></button>`).join("")}</div><div id="stage"></div></aside></div>`;
   const draw = () => {
-    const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 70%)` : T.style === "solid" ? T.primary : T.background;
-    const ink = light ? "#1B1418" : "#fff";
-    const screen = `<div class="screen-prev" style="background:${bg};color:${ink}">
-      <div>${T.logo ? `<img src="${esc(T.logo)}" alt="" style="width:56px;height:56px;border-radius:16px;object-fit:cover;margin-bottom:8px">` : ""}<div style="font-weight:700;opacity:.85">${esc(T._name)}</div>
-      <div class="s" style="margin-top:14px">${esc(T.headline || "طلبك رقم")}</div>
-      <div style="font:700 ${T.layout === "minimal" ? 64 : 84}px/1 var(--num);color:${light ? T.primary : T.layout === "neon" ? T.accent : ink};${T.layout === "neon" ? `text-shadow:0 0 24px ${T.accent}` : ""}${T.layout === "ticket" ? `;background:${light ? "#fff" : "rgba(255,255,255,.12)"};border-radius:20px;padding:14px 22px;display:inline-block;margin-top:6px` : ""}">${AR(27)}</div>
-      <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div>`;
-    $("#stage").innerHTML = studio(`<div class="phone-prev"><span class="st-island" style="--a:${T.accent}"><i></i><b>${AR(27)}</b><em>${esc((T.ready_title || "جاهز").slice(0, 12))}</em></span>${screen}</div>`,
-      { p: T.primary, a: T.accent, b: T.background, label: T._concept, notif: { logo: T.logo, title: T.ready_title || "طلبك جاهز 🎉", body: `طلب رقم ${AR(27)} جاهز في ${T._name}` } });
+    const v = S.dView, label = v === "card" ? (L._concept || T._concept) : T._concept;
+    const colors = v === "card" ? { p: L.color, a: L.accent || "#D9BC84", b: L.color } : { p: T.primary, a: T.accent, b: T.style === "light" ? T.primary : T.background };
+    $("#stage").innerHTML = studio(OUT[v](T, L, T._name), { ...colors, label, notif: v === "pager" ? { logo: T.logo, title: T.ready_title || "طلبك جاهز 🎉", body: `طلب رقم ${AR(27)} جاهز في ${T._name}` } : null });
+    if (v === "card") mountCard();
   };
-  const saveIt = async () => { const theme = Object.fromEntries(Object.entries(T).filter(([k]) => !k.startsWith("_"))); const _name = T._name; const r = await staff("theme", { theme, name: _name }); S.cafe = r.cafe; };
+  const syncCard = () => { if (S.dSync && hasLoy && !lo) Object.assign(L, cardFromTheme(T)); };
+  const applyKit = (k) => { const fx = window.TonsaDesigner?.fixPager?.(k.T); Object.assign(T, k.T, fx?.patch || {}, { _concept: k.name }); Object.assign(L, k.L, { _concept: k.name }); if (!k.L.icon) L.icon = isWash() ? "car" : L.icon; draw(); };
+  const saveIt = async () => {
+    const done = [];
+    if (canTheme) { const theme = Object.fromEntries(Object.entries(T).filter(([k]) => !k.startsWith("_"))); const r = await staff("theme", { theme, name: T._name }); S.cafe = r.cafe; done.push("البيجر"); }
+    if (hasLoy) { const loy = Object.fromEntries(Object.entries(L).filter(([k]) => !k.startsWith("_"))); await loyalty("loyalty_save", { loyalty: loy }); S.cafe.loyalty = loy; done.push("البطاقة"); }
+    if (!done.length) throw new Error("الحفظ يحتاج باقة. شوف الباقات");
+    toast(`اعتمدنا ${done.join(" و")}. الشاشات واللوحة تمشي على نفس الهوية`);
+  };
   draw();
   $$("[data-mode]").forEach((b) => (b.onclick = () => viewDesign(b.dataset.mode)));
-  $("#save").onclick = (e) => act(e.currentTarget, saveIt, "انحفظ. التذاكر الجديدة بالشكل الجديد");
-  if (mode === "ai") {
-    window.TonsaDesigner?.mount($("#dzHost"), { kind: "pager", shop: shopCtx(), locked, get: () => T, readImage,
-      play: (v) => new Audio(`sounds/${v}.wav`).play().catch(() => {}),
-      apply: (patch, replace) => { if (replace) { const keep = { _code: T._code, _name: T._name }; Object.keys(T).forEach((k) => delete T[k]); Object.assign(T, patch, keep); } else for (const [k, v] of Object.entries(patch)) v === undefined ? delete T[k] : (T[k] = v); draw(); },
-      save: saveIt });
+  $$("[data-out]").forEach((b) => (b.onclick = () => { S.dView = b.dataset.out; $$("[data-out]").forEach((x) => x.setAttribute("aria-selected", x === b)); if (mode === "manual" && (b.dataset.out === "card") !== !!$("#designer")) return viewDesign("manual"); draw(); }));
+  $("#sync") && ($("#sync").onchange = (e) => { S.dSync = e.target.checked; syncCard(); draw(); });
+  $("#save").onclick = (e) => act(e.currentTarget, saveIt);
+  if (mode === "kits") {
+    $$("[data-cat]").forEach((b) => (b.onclick = () => { S.kitCat = b.dataset.cat; viewDesign("kits"); }));
+    $$("[data-kit]").forEach((b) => (b.onclick = () => { const k = TonsaKits.find((x) => x.id === b.dataset.kit); applyKit(k); viewDesign("kits"); toast(`طبّقنا «${k.name}». اضغط «اعتمد الهوية» لما يعجبك`); }));
     return;
   }
-  if (locked) return;
+  if (mode === "ai") {
+    const setView = (v) => { S.dView = v; $$("[data-out]").forEach((x) => x.setAttribute("aria-selected", x.dataset.out === v)); draw(); return (OUT_TABS.find(([k]) => k === v) || [])[1]; };
+    window.TonsaDesigner?.mount($("#dzHost"), lo ? { kind: "card", shop: shopCtx(), locked, get: () => L, apply: (p, r) => { if (r) { const keep = { _code: L._code, on: L.on }; Object.keys(L).forEach((k) => delete L[k]); Object.assign(L, p, keep); } else Object.assign(L, p); draw(); }, save: saveIt, kits: window.TonsaKits, applyKit, showKits: () => viewDesign("kits"), view: setView }
+      : { kind: "pager", shop: shopCtx(), locked, get: () => T, readImage, play: (v) => new Audio(`sounds/${v}.wav`).play().catch(() => {}),
+        apply: (patch, replace) => { if (replace) { const keep = { _code: T._code, _name: T._name }; Object.keys(T).forEach((k) => delete T[k]); Object.assign(T, patch, keep); } else for (const [k, v] of Object.entries(patch)) v === undefined ? delete T[k] : (T[k] = v); if (!replace) syncCard(); draw(); },
+        card: hasLoy ? { get: () => L, apply: (p, r) => { if (r) { Object.keys(L).forEach((k) => delete L[k]); Object.assign(L, p); } else Object.assign(L, p); if (!r && S.dView !== "card") setView("card"); else draw(); } } : null,
+        save: saveIt, kits: window.TonsaKits, applyKit, showKits: () => viewDesign("kits"), view: setView });
+    return;
+  }
+  if (S.dView === "card" || lo) { designer(C().loyalty || {}, { pro: true }, "manual", true); draw(); return; }
+  if (!canTheme) return;
   $$("[data-p]").forEach((b) => (b.onclick = () => { const p = PRESETS.find((x) => x[0] === b.dataset.p); Object.assign(T, { primary: p[3], accent: p[4], background: p[5], style: p[6], layout: p[7] }); $$("[data-c]").forEach((i) => (i.value = T[i.dataset.c])); $$("[data-k]").forEach((x) => x.setAttribute("aria-pressed", T[x.dataset.k] === x.dataset.v)); $$("[data-p]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); }));
   $$("[data-c]").forEach((i) => (i.oninput = () => { T[i.dataset.c] = i.value.toUpperCase(); draw(); }));
   $$("[data-k]").forEach((b) => (b.onclick = () => { T[b.dataset.k] = b.dataset.v; $$(`[data-k=${b.dataset.k}]`).forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); }));

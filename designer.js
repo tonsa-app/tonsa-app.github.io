@@ -179,7 +179,7 @@
     seed = [...(o.shop.name || "t")].reduce((a, c) => a + c.charCodeAt(0), 0) % 233280;
     const city = o.shop.city || o.shop.name || "حائل";
     host.innerHTML = `<div class="dz">
-      <header class="dz-h"><span class="dz-av">${AV}</span><div class="grow"><b>نقش <span class="dz-role">مصمّمك الخاص</span></b><small><i class="dz-live"></i>${isCard ? "يصمم بطاقة ولائك ويعدّلها بنفسه" : "يصمم البيجر اللي يطلع لعميلك ويعدّله بنفسه"}، وأنت تعتمد</small></div></header>
+      <header class="dz-h"><span class="dz-av">${AV}</span><div class="grow"><b>نقش <span class="dz-role">مصمّمك الخاص</span></b><small><i class="dz-live"></i>${o.view ? "يصمم هوية محلك كلها ويعدّلها بنفسه" : isCard ? "يصمم بطاقة ولائك ويعدّلها بنفسه" : "يصمم البيجر اللي يطلع لعميلك ويعدّله بنفسه"}، وأنت تعتمد</small></div></header>
       <div class="dz-log" aria-live="polite"></div>
       <div class="dz-chips" aria-label="اقتراحات"></div>
       <form class="dz-in"><label class="dz-att" title="أرفق صورة">${ico("clip")}<input type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="sr">أرفق صورة شعارك أو محلك</span></label>
@@ -191,10 +191,11 @@
     const say = (html, who = "bot") => { const d = document.createElement("div"); d.className = "dz-m " + who; d.innerHTML = html; log.appendChild(d); scroll(); return d; };
     const chips = (list) => (chipsEl.innerHTML = list.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join(""));
     const DEFAULT_CHIPS = isCard ? ["صمّم لي بطاقة تناسب محلي", "فاجئني", "خلها فخمة بالذهبي", "١٢ ختم والمكافأة مشروب مجاني", "وش رأيك بتصميمي؟"]
-      : ["صمّم لي صفحة طلب تناسب محلي", "فاجئني", "خله فخم بالذهبي", "خل الكلام مرح", "وش رأيك بتصميمي؟"];
-    const snap = () => JSON.stringify(st());
+      : o.kits ? ["صمّم هوية تناسب محلي", "وريني التصاميم الجاهزة", "طبّق عود ملكي", "صمّم لوحة الكاشير", "وش رأيك بتصميمي؟"] : ["صمّم لي صفحة طلب تناسب محلي", "فاجئني", "خله فخم بالذهبي", "خل الكلام مرح", "وش رأيك بتصميمي؟"];
+    const snap = () => JSON.stringify({ s: st(), c: o.card ? o.card.get() : null });
+    let pending = null;
     const change = (patch, msg, note = "") => {
-      hist.push(snap());
+      hist.push(pending || snap()); pending = null;
       o.apply(patch);
       const fix = isCard ? "" : guard();
       const m = say(`${msg}${fix ? `<p class="dz-fix">${fix}</p>` : ""}${note}<div class="dz-done"><span>${ico("check")} تغيّر في المعاينة</span><button type="button" data-undo>${ico("undo")} تراجع</button></div>`);
@@ -240,11 +241,33 @@
     }
 
     // ===== فهم الكلام =====
+    function parseCard(t, raw, did) {
+      const patch = {};
+        const n = t.match(/(\d{1,2})\s*(ختم|اختام|طابع)/) || t.match(/(?:عدد الاختام|الاختام)\s*(\d{1,2})/);
+        if (n) { patch.goal = Math.min(20, Math.max(3, +n[1])); did.push(`عدد الأختام ${AR(patch.goal)}`); }
+        const b = t.match(/(\d)\s*(?:اختام)?\s*هديه/) || t.match(/هديه\s*(\d)/); if (b) { patch.bonus = Math.min(3, +b[1]); did.push("أختام الهدية"); }
+        const rw = raw.match(/المكافأ[ةه]\s*[:：]?\s*(.+)/); if (rw) { patch.reward_ar = rw[1].replace(/^(هي|تكون)\s+/, "").trim().slice(0, 40); did.push("المكافأة"); }
+        const ms = raw.match(/(الرساله|الرسالة|رسالة|رساله)\s*[:：]\s*(.+)/); if (ms) { patch.message = ms[2].trim().slice(0, 80); did.push("الرسالة"); }
+        if (has(t, "الختم", "ختم", "ايقونه", "الشكل")) for (const [v, ws] of ICONS) if (ws.some((w) => t.includes(norm(w)))) { patch.icon = v; did.push("شكل الختم"); break; }
+        for (const [v, ws] of [["circle", ["دائره", "دايره"]], ["road", ["طريق", "مسار"]], ["rows", ["صفوف"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.layout = v; did.push("ترتيب الأختام"); }
+        for (const [v, ws] of [["sharp", ["حاده", "حاد"]], ["ticket", ["زوايا تذكره", "قص تذكره"]], ["round", ["دائريه", "ناعمه"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.corners = v; did.push("الزوايا"); }
+        if (has(t, "اخر ختم", "الاخير")) { if (has(t, "نجمه")) patch.last = "star"; else if (has(t, "هديه")) patch.last = "gift"; else patch.last = "same"; did.push("آخر ختم"); }
+      return patch;
+    }
     function handle(raw) {
+      pending = snap();
       const t = norm(raw);
       const tc = t.replace(/(المكافاه|(الرساله|رساله|العنوان|عنوان|لما يجهز|الجاهز|جاهز|تحتها|تحت|الوصف|وهو ينتظر|ينتظر|الانتظار)\s*[:：]).*$/, "");
       if (has(t, "تراجع", "رجعه", "رجع اللي", "الغ اخر")) return undo();
       if (/^(احفظ|اعتمد|اعتمده|احفظه|تمام احفظ|ثبت)/.test(t.trim()) || has(t, "احفظ التصميم", "اعتمد التصميم")) return doSave();
+      // يصمم لكل شي: يتنقل بين البيجر والبطاقة والشاشات واللوحة
+      let switched = null;
+      if (o.view) for (const [v, ws] of [["card", ["البطاقه", "بطاقه الولاء", "بطاقه"]], ["tv", ["تلفزيون", "شاشه الانتظار", "التلفزيون"]], ["poster", ["لوحه", "بوستر", "طباعه", "مطبوع", "الكاشير"]], ["notif", ["اشعار", "التنبيه", "شاشه القفل"]], ["pager", ["البيجر", "التذكره", "صفحه الطلب"]]]) if (ws.some((w) => t.includes(norm(w)))) { switched = o.view(v); break; }
+      if (o.kits) {
+        const kit = o.kits.find((k) => t.includes(norm(k.name)));
+        if (kit) { hist.push(snap()); o.applyKit(kit); say(`طبّقت <b>«${esc(kit.name)}»</b> على كل شي: البيجر والبطاقة والشاشات واللوحة.<br><small>${esc(kit.tag)}</small><div class="dz-done"><span>${ico("check")} تغيّر في المعاينة</span><button type="button" data-undo>${ico("undo")} تراجع</button></div>`); return chips(["خله أغمق", "خل الكلام مرح", "احفظ"]); }
+        if (has(t, "جاهزه", "قوالب", "تصاميم فخمه", "الكتالوج")) { o.showKits?.(); return say("فتحت لك التصاميم الجاهزة. اختر وحدة، وبعدين قلّي وش أعدّل عليها."); }
+      }
       if (has(t, "عدله لي", "عدلها لي", "صلحه", "صلحها", "حسنه", "حسنها")) {
         hist.push(snap());
         const fx = isCard ? null : fixPager(st());
@@ -288,21 +311,13 @@
         for (const [v, ws] of SOUNDS) if (has(t, "نغمه", "صوت", "رنه") && ws.some((w) => t.includes(norm(w)))) { patch.sound = v; did.push("النغمة"); o.play?.(v); }
         for (const [v, ws] of [["light", ["اسلوب فاتح", "خلفيه فاتحه", "خله فاتح", "ابيض"]], ["solid", ["سادة", "ساده", "لون واحد"]], ["glow", ["توهج", "اضاءه", "يلمع"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.style = v; did.push("الأسلوب"); }
         for (const [v, ws] of [["ticket", ["تذكره"]], ["neon", ["نيون"]], ["minimal", ["بسيط", "مينيمال"]], ["split", ["نصين", "قسمين"]], ["spotlight", ["كلاسيك", "كلاسيكي"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.layout = v; did.push("الترتيب"); }
-      } else {
-        const n = t.match(/(\d{1,2})\s*(ختم|اختام|طابع)/) || t.match(/(?:عدد الاختام|الاختام)\s*(\d{1,2})/);
-        if (n) { patch.goal = Math.min(20, Math.max(3, +n[1])); did.push(`عدد الأختام ${AR(patch.goal)}`); }
-        const b = t.match(/(\d)\s*(?:اختام)?\s*هديه/) || t.match(/هديه\s*(\d)/); if (b) { patch.bonus = Math.min(3, +b[1]); did.push("أختام الهدية"); }
-        const rw = raw.match(/المكافأ[ةه]\s*[:：]?\s*(.+)/); if (rw) { patch.reward_ar = rw[1].replace(/^(هي|تكون)\s+/, "").trim().slice(0, 40); did.push("المكافأة"); }
-        const ms = raw.match(/(الرساله|الرسالة|رسالة|رساله)\s*[:：]\s*(.+)/); if (ms) { patch.message = ms[2].trim().slice(0, 80); did.push("الرسالة"); }
-        if (has(t, "الختم", "ختم", "ايقونه", "الشكل")) for (const [v, ws] of ICONS) if (ws.some((w) => t.includes(norm(w)))) { patch.icon = v; did.push("شكل الختم"); break; }
-        for (const [v, ws] of [["circle", ["دائره", "دايره"]], ["road", ["طريق", "مسار"]], ["rows", ["صفوف"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.layout = v; did.push("ترتيب الأختام"); }
-        for (const [v, ws] of [["sharp", ["حاده", "حاد"]], ["ticket", ["زوايا تذكره", "قص تذكره"]], ["round", ["دائريه", "ناعمه"]]]) if (ws.some((w) => t.includes(norm(w)))) { patch.corners = v; did.push("الزوايا"); }
-        if (has(t, "اخر ختم", "الاخير")) { if (has(t, "نجمه")) patch.last = "star"; else if (has(t, "هديه")) patch.last = "gift"; else patch.last = "same"; did.push("آخر ختم"); }
-      }
+        if (o.card) { const cd = []; const cp = parseCard(t, raw, cd); if (cd.length) { o.card.apply(cp); did.push(...cd.map((x) => "البطاقة: " + x)); } }
+      } else Object.assign(patch, parseCard(t, raw, did));
       // الألوان: ننظر لكل جزء من الجملة (بعد ما نشيل النصوص اللي كتبها مثل المكافأة)
       const parts = tc.split(/[،,.]|\s+و\s*(?=ال)/);
       for (const seg of parts) {
         const c = findColor(seg); if (!c) continue;
+        if (!isCard && o.card && has(seg, "الختم", "الاختام", "البطاقه")) { const k = has(seg, "الختم", "الاختام") ? "accent" : "color"; o.card.apply({ [k]: c }); did.push(k === "accent" ? "البطاقة: لون الختم" : "البطاقة: لونها"); continue; }
         if (isCard) { if (has(seg, "الختم", "الاختام", "الثانوي", "الكلام")) { patch.accent = c; did.push("لون الختم"); } else { patch.color = c; did.push("لون البطاقة"); } }
         else if (has(seg, "الخلفيه", "الخلفية", "ورا")) { patch.background = c; did.push("الخلفية"); }
         else if (has(seg, "الثانوي", "جاهز", "الكلام", "النص", "الرقم")) { patch.accent = c; did.push("اللون الثانوي"); }
@@ -327,12 +342,13 @@
         change(patch, `تم. عدّلت: ${did.map(esc).join("، ")}.${patch.primary || patch.color ? `<div class="dz-sws">${[patch.color, patch.primary, patch.accent, patch.background].filter(Boolean).map(sw).join("")}</div>` : ""}`);
         return chips(isCard ? ["أغمق شوي", "فاجئني", "احفظ", "وش رأيك بتصميمي؟"] : ["أغمق شوي", "خل الكلام مرح", "احفظ", "وش رأيك بتصميمي؟"]);
       }
+      if (switched) { say(`هذي <b>${esc(switched)}</b>. كل اللي أصممه يمشي عليها بنفس الهوية. قلّي وش تبي فيها، أو «فاجئني».`); return chips(["فاجئني", "خله فخم", "احفظ"]); }
       say(`ما فهمت قصدك تمامًا. جرّب مثل:<ul class="dz-ex">${(isCard ? ["خلها بنية والختم ذهبي", "١٠ أختام والمكافأة: قهوة مجانية", "الختم كرواسون بترتيب دائرة", "فاجئني"] : ["خله ليلي نيون بالأزرق", "الخلفية سوداء والثانوي ذهبي", "لما يجهز: قهوتك جاهزة يا بطل", "النغمة شرقي"]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>أو أرفق صورة شعارك وأطلع ألوانك منها.`);
       chips(DEFAULT_CHIPS);
     }
     function undo() {
       if (!hist.length) return say("ما فيه شي أتراجع عنه.");
-      const prev = JSON.parse(hist.pop()); o.apply(prev, true);
+      const prev = JSON.parse(hist.pop()); o.apply(prev.s, true); if (prev.c && o.card) o.card.apply(prev.c, true);
       say("رجّعته مثل ما كان.");
     }
     async function doSave() {
@@ -395,10 +411,10 @@
     const [h0, s0] = toHsl(isCard ? (st().color || "#121715") : (st().primary || "#E5303C"));
     const MB = isCard ? [["lux", "فخم", cardFrom("lux", h0, s0)], ["calm", "هادي", cardFrom("calm", h0, s0)], ["bold", "جريء", cardFrom("bold", h0, s0)], ["neon", "نيون", cardFrom("neon", h0, s0)], ["warm", "دافي", cardFrom("warm", h0, s0)], ["fresh", "منعش", cardFrom("fresh", h0, s0)]]
       : [["lux", "فخم", pagerFrom("lux", h0, s0)], ["calm", "هادي", pagerFrom("calm", h0, s0)], ["bold", "جريء", pagerFrom("bold", h0, s0)], ["neon", "نيون", pagerFrom("neon", h0, s0)], ["warm", "دافي", pagerFrom("warm", h0, s0)], ["fresh", "منعش", pagerFrom("fresh", h0, s0)]];
-    say(`هلا! أنا <b>نقش</b>، مصمّمك الخاص. ${isCard ? "أصمم بطاقة ولائك" : "أصمم البيجر اللي يطلع على جوال عميلك"} وأعدّل عليه وأنت تشوف.<br>ابدأ بمزاج، أو اكتب لي بكلامك، أو أرفق شعارك 📎 وأطلع ألوانك منه.
+    say(`هلا! أنا <b>نقش</b>، مصمّمك الخاص. ${o.view ? "أصمم هوية محلك كلها: البيجر، البطاقة، شاشة الانتظار، اللوحة المطبوعة، والتنبيه" : isCard ? "أصمم بطاقة ولائك" : "أصمم البيجر اللي يطلع على جوال عميلك"}، وأعدّل عليها وأنت تشوف.<br>ابدأ بمزاج، أو اكتب لي بكلامك، أو أرفق شعارك 📎 وأطلع ألوانك منه.
       <div class="dz-moods">${MB.map(([k, t, p]) => { const c1 = isCard ? p.color : p.primary, c2 = p.accent, c3 = isCard ? p.color : p.background; return `<button type="button" data-q="${t === "هادي" ? "خله هادي" : "خله " + t}" style="--c1:${c1};--c2:${c2};--c3:${c3}"><i></i><span>${t}</span></button>`; }).join("")}</div>${o.locked ? '<p class="dz-fix">تقدر تجرّب كل شي، والحفظ في الباقة الاحترافية.</p>' : ""}`);
     chips(DEFAULT_CHIPS);
     return { ask };
   }
-  window.TonsaDesigner = { mount, paletteFromImage, contrast };
+  window.TonsaDesigner = { mount, paletteFromImage, contrast, fixPager };
 })();
