@@ -751,8 +751,7 @@ async function viewLoyalty() {
     if (pl.pro) loyalty("loyalty_lapsing").then((r) => ($("#lapsing").innerHTML = r.customers.length ? `<div class="list">${r.customers.map((c) => `<div><b class="grow">${esc(c.name || "عميل")}</b><span class="hint">${AR(c.visits)} زيارات · آخر مرة ${date(c.updated_at)}</span><bdi dir="ltr" class="hint">${esc(c.member)}</bdi></div>`).join("")}</div>` : '<p class="empty">ما فيه أحد غاب. ممتاز!</p>')).catch(() => {});
     designer(L, pl);
   }
-  $("#stage").innerHTML = loyPreview(L);
-  mountCard();
+  if (!isManager()) { $("#stage").innerHTML = loyPreview(L); mountCard(); }
 }
 function loyPreview(L, stamps) {
   if (!window.LoyalCard) return "";
@@ -809,12 +808,12 @@ function designer(L0, pl, mode = S.lMode || "ai") {
   if (!S.dL || S.dL._code !== C().code) S.dL = { on: false, goal: 10, bonus: 0, reward_ar: "", reward_en: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...L0, _code: C().code };
   const L = S.dL;
   const box = $("#designer");
-  const saveL = async () => { const { _code, ...loy } = L; await loyalty("loyalty_save", { loyalty: loy }); };
+  const saveL = async () => { const loy = Object.fromEntries(Object.entries(L).filter(([k]) => !k.startsWith("_"))); await loyalty("loyalty_save", { loyalty: loy }); };
   if (mode === "ai") {
     box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء بعد ما تعتمد.</p></div>${modeSeg("ai")}</div>
       <div class="opt" style="margin-top:10px"><div class="grow"><b>البطاقة شغّالة</b><span>العملاء يجمعون أختام</span></div><label class="toggle"><input type="checkbox" id="on" ${L.on ? "checked" : ""} aria-label="تشغيل بطاقة الولاء"><span></span></label></div>
       <div id="dzHost" class="dz-card" style="margin-top:12px"></div><button class="btn red lg block" id="save" style="margin-top:12px">احفظ التصميم</button>`;
-    const draw = () => { $("#stage").innerHTML = loyPreview(L); mountCard(); };
+    const draw = () => { $("#stage").innerHTML = studio(loyPreview(L), { p: L.color, a: L.accent || "#D9BC84", label: L._concept }); mountCard(); };
     $$("[data-mode]", box).forEach((b) => (b.onclick = () => designer(L0, pl, b.dataset.mode)));
     $("#on").onchange = (e) => { L.on = e.target.checked; };
     $("#save").onclick = (e) => act(e.currentTarget, saveL, L.on ? "انحفظت، والبطاقة شغّالة" : "انحفظت (البطاقة متوقفة)");
@@ -843,7 +842,7 @@ function designer(L0, pl, mode = S.lMode || "ai") {
       ${pl.pro ? "" : lockCard("تبي أكثر؟", "النقشات والخطوط والصور والمستويات وتنبيه العميل لما يقرّب، في الولاء الاحترافية.")}
       <button class="btn red lg" id="save">احفظ التصميم</button>
     </div>`;
-  const draw = () => { $("#stage").innerHTML = loyPreview(L); mountCard(); };
+  const draw = () => { $("#stage").innerHTML = studio(loyPreview(L), { p: L.color, a: L.accent || "#D9BC84", label: L._concept }); mountCard(); };
   const step = (k, d, min, max, el) => { L[k] = Math.min(max, Math.max(min, (L[k] || 0) + d)); $(el).textContent = AR(L[k]); draw(); };
   $("#gm").onclick = () => step("goal", -1, 3, 20, "#gv"); $("#gp").onclick = () => step("goal", 1, 3, 20, "#gv");
   $("#bm").onclick = () => step("bonus", -1, 0, 3, "#bv"); $("#bp").onclick = () => step("bonus", 1, 0, 3, "#bv");
@@ -960,6 +959,17 @@ const TONES = [["tonsa", "Tonsa"], ["bell", "جرس"], ["chime", "رنين"], ["
 const modeSeg = (cur) => `<div class="seg dz-mode" role="group" aria-label="طريقة التصميم"><button type="button" data-mode="ai" aria-pressed="${cur === "ai"}">${I("sparkle")} المصمم</button><button type="button" data-mode="manual" aria-pressed="${cur === "manual"}">يدوي</button></div>`;
 function shopCtx() { let st = null; try { st = JSON.parse(localStorage.getItem("tonsa.setup." + C().code) || "null"); } catch {} const ob = C().onboarding || {}, t = ob.type || st?.type;
   return { name: C().name, kind: C().kind, city: C().prefs?.city || ob.city || "", type: { cafe: "coffee", restaurant: "restaurant", bakery: "bakery", juice: "juice", truck: "burger", wash: "carwash" }[t] || null }; }
+// استوديو المعاينة: الخلفية تتلوّن بألوان المحل، وبطاقة ألوان، وإشعار ينزل
+const HEXN = (h) => (h || "").toUpperCase();
+function studio(inner, o) {
+  const sw = [o.p, o.a, o.b].filter(Boolean);
+  return `<div class="studio" style="--sp:${o.p};--sa:${o.a};--sb:${o.b || o.p}">
+    <div class="st-blob b1"></div><div class="st-blob b2"></div><div class="st-grain"></div>
+    ${o.notif ? `<div class="st-notif"><span class="al-ic">${o.notif.logo ? `<img src="${esc(o.notif.logo)}" alt="">` : "T"}</span><div><b>${esc(o.notif.title)}</b><small>${esc(o.notif.body)}</small></div><time>الآن</time></div>` : ""}
+    <div class="st-obj">${inner}<i class="st-sweep" aria-hidden="true"></i></div>
+    <div class="st-chip">${o.label ? `<b>«${esc(o.label)}»</b>` : "<b>تصميمك</b>"}<span>${sw.map((c) => `<i style="background:${c}" title="${HEXN(c)}"></i>`).join("")}</span></div>
+  </div>`;
+}
 function viewDesign(mode = S.dMode || "ai") {
   S.dMode = mode;
   const main = $("#main");
@@ -988,14 +998,15 @@ function viewDesign(mode = S.dMode || "ai") {
   const draw = () => {
     const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 70%)` : T.style === "solid" ? T.primary : T.background;
     const ink = light ? "#1B1418" : "#fff";
-    $("#stage").innerHTML = `<div class="phone-prev"><div class="screen-prev" style="background:${bg};color:${ink}">
+    const screen = `<div class="screen-prev" style="background:${bg};color:${ink}">
       <div>${T.logo ? `<img src="${esc(T.logo)}" alt="" style="width:56px;height:56px;border-radius:16px;object-fit:cover;margin-bottom:8px">` : ""}<div style="font-weight:700;opacity:.85">${esc(T._name)}</div>
       <div class="s" style="margin-top:14px">${esc(T.headline || "طلبك رقم")}</div>
       <div style="font:700 ${T.layout === "minimal" ? 64 : 84}px/1 var(--num);color:${light ? T.primary : T.layout === "neon" ? T.accent : ink};${T.layout === "neon" ? `text-shadow:0 0 24px ${T.accent}` : ""}${T.layout === "ticket" ? `;background:${light ? "#fff" : "rgba(255,255,255,.12)"};border-radius:20px;padding:14px 22px;display:inline-block;margin-top:6px` : ""}">${AR(27)}</div>
-      <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div></div><p class="hint" style="text-align:center">معاينة تذكرة العميل</p>`;
-    $("#stage").classList.remove("pulse"); void $("#stage").offsetWidth; $("#stage").classList.add("pulse");
+      <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div>`;
+    $("#stage").innerHTML = studio(`<div class="phone-prev"><span class="st-island" style="--a:${T.accent}"><i></i><b>${AR(27)}</b><em>${esc((T.ready_title || "جاهز").slice(0, 12))}</em></span>${screen}</div>`,
+      { p: T.primary, a: T.accent, b: T.background, label: T._concept, notif: { logo: T.logo, title: T.ready_title || "طلبك جاهز 🎉", body: `طلب رقم ${AR(27)} جاهز في ${T._name}` } });
   };
-  const saveIt = async () => { const { _code, _name, ...theme } = T; const r = await staff("theme", { theme, name: _name }); S.cafe = r.cafe; };
+  const saveIt = async () => { const theme = Object.fromEntries(Object.entries(T).filter(([k]) => !k.startsWith("_"))); const _name = T._name; const r = await staff("theme", { theme, name: _name }); S.cafe = r.cafe; };
   draw();
   $$("[data-mode]").forEach((b) => (b.onclick = () => viewDesign(b.dataset.mode)));
   $("#save").onclick = (e) => act(e.currentTarget, saveIt, "انحفظ. التذاكر الجديدة بالشكل الجديد");

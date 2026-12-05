@@ -179,7 +179,7 @@
     seed = [...(o.shop.name || "t")].reduce((a, c) => a + c.charCodeAt(0), 0) % 233280;
     const city = o.shop.city || o.shop.name || "حائل";
     host.innerHTML = `<div class="dz">
-      <header class="dz-h"><span class="dz-av">${AV}</span><div class="grow"><b>مصمّم Tonsa</b><small>${isCard ? "يصمم بطاقة ولائك ويعدّلها بنفسه" : "يصمم شكل البيجر عند عميلك ويعدّله بنفسه"}، وأنت تعتمد</small></div></header>
+      <header class="dz-h"><span class="dz-av">${AV}</span><div class="grow"><b>نقش <span class="dz-role">مصمّمك الخاص</span></b><small><i class="dz-live"></i>${isCard ? "يصمم بطاقة ولائك ويعدّلها بنفسه" : "يصمم البيجر اللي يطلع لعميلك ويعدّله بنفسه"}، وأنت تعتمد</small></div></header>
       <div class="dz-log" aria-live="polite"></div>
       <div class="dz-chips" aria-label="اقتراحات"></div>
       <form class="dz-in"><label class="dz-att" title="أرفق صورة">${ico("clip")}<input type="file" accept="image/png,image/jpeg,image/webp" class="sr"><span class="sr">أرفق صورة شعارك أو محلك</span></label>
@@ -236,7 +236,7 @@
     }
     function offerConcepts(intro) {
       const cs = concepts;
-      change(cs[0].patch, `${intro} طبّقت لك أول فكرة: <b>«${esc(cs[0].name)}»</b>. هذي فكرتين ثانية، اضغط وحدة تتبدل:<div class="dz-cs">${cs.map(conceptHtml).join("")}</div>`);
+      change({ ...cs[0].patch, _concept: cs[0].name }, `${intro} طبّقت لك أول فكرة: <b>«${esc(cs[0].name)}»</b>. هذي فكرتين ثانية، اضغط وحدة تتبدل:<div class="dz-cs">${cs.map(conceptHtml).join("")}</div>`);
     }
 
     // ===== فهم الكلام =====
@@ -337,7 +337,7 @@
     }
     async function doSave() {
       if (o.locked) return say("التصميم يتحفظ في الباقة الاحترافية. تقدر تلعب فيه وتشوف المعاينة، ولما ترقّي يتحفظ بضغطة.");
-      const m = say('<span class="dz-dots"><i></i><i></i><i></i></span>');
+      const m = say('<span class="dz-pen" aria-label="يصمم…"><svg viewBox="0 0 60 18"><path d="M2 12c6-10 10 6 16-2s9-7 13 0 8 6 12-2 8-4 15 2"/></svg></span>');
       try { await o.save(); m.innerHTML = isCard ? "اعتمدته ✓ البطاقة الجديدة صارت عند عملائك." : "اعتمدته ✓ التذاكر الجديدة تطلع بهالشكل."; }
       catch (e) { m.innerHTML = "ما انحفظ: " + esc(e.message || "صار خطأ"); }
     }
@@ -383,15 +383,20 @@
     const ask = (v) => {
       say(esc(v), "me");
       if (norm(v).includes("حطها شعار")) return setLogo();
-      const dots = say('<span class="dz-dots"><i></i><i></i><i></i></span>');
+      const dots = say('<span class="dz-pen" aria-label="يصمم…"><svg viewBox="0 0 60 18"><path d="M2 12c6-10 10 6 16-2s9-7 13 0 8 6 12-2 8-4 15 2"/></svg></span>');
       setTimeout(() => { dots.remove(); handle(v); }, 380 + Math.random() * 260);
     };
     chipsEl.onclick = (e) => { const b = e.target.closest("[data-q]"); if (b) ask(b.dataset.q); };
     log.addEventListener("click", (e) => {
+      const q = e.target.closest(".dz-moods [data-q]"); if (q) return ask(q.dataset.q);
       const u = e.target.closest("[data-undo]"); if (u) { u.disabled = true; return undo(); }
-      const c = e.target.closest("[data-concept]"); if (c) { const k = concepts[+c.dataset.concept]; if (!k) return; hist.push(snap()); o.apply(k.patch); if (!isCard) guard(); log.querySelectorAll(".dz-cc").forEach((x) => x.setAttribute("aria-pressed", x === c)); say(`حطيت «${esc(k.name)}». عجبك؟ قل «احفظ».`); }
+      const c = e.target.closest("[data-concept]"); if (c) { const k = concepts[+c.dataset.concept]; if (!k) return; hist.push(snap()); o.apply({ ...k.patch, _concept: k.name }); if (!isCard) guard(); log.querySelectorAll(".dz-cc").forEach((x) => x.setAttribute("aria-pressed", x === c)); say(`حطيت «${esc(k.name)}». عجبك؟ قل «احفظ».`); }
     });
-    say(`هلا! أنا مصمّمك الخاص. ${isCard ? "أصمم بطاقة ولائك" : `أصمم شكل البيجر اللي يطلع على جوال عميلك`}، وأعدّل عليه مباشرة وأنت تشوف المعاينة.<br>قلّي وش تبي بكلامك، أو أرفق صورة شعارك وأطلع ألوانك منها.${o.locked ? '<p class="dz-fix">تقدر تجرّب كل شي، والحفظ في الباقة الاحترافية.</p>' : ""}`);
+    const [h0, s0] = toHsl(isCard ? (st().color || "#121715") : (st().primary || "#E5303C"));
+    const MB = isCard ? [["lux", "فخم", cardFrom("lux", h0, s0)], ["calm", "هادي", cardFrom("calm", h0, s0)], ["bold", "جريء", cardFrom("bold", h0, s0)], ["neon", "نيون", cardFrom("neon", h0, s0)], ["warm", "دافي", cardFrom("warm", h0, s0)], ["fresh", "منعش", cardFrom("fresh", h0, s0)]]
+      : [["lux", "فخم", pagerFrom("lux", h0, s0)], ["calm", "هادي", pagerFrom("calm", h0, s0)], ["bold", "جريء", pagerFrom("bold", h0, s0)], ["neon", "نيون", pagerFrom("neon", h0, s0)], ["warm", "دافي", pagerFrom("warm", h0, s0)], ["fresh", "منعش", pagerFrom("fresh", h0, s0)]];
+    say(`هلا! أنا <b>نقش</b>، مصمّمك الخاص. ${isCard ? "أصمم بطاقة ولائك" : "أصمم البيجر اللي يطلع على جوال عميلك"} وأعدّل عليه وأنت تشوف.<br>ابدأ بمزاج، أو اكتب لي بكلامك، أو أرفق شعارك 📎 وأطلع ألوانك منه.
+      <div class="dz-moods">${MB.map(([k, t, p]) => { const c1 = isCard ? p.color : p.primary, c2 = p.accent, c3 = isCard ? p.color : p.background; return `<button type="button" data-q="${t === "هادي" ? "خله هادي" : "خله " + t}" style="--c1:${c1};--c2:${c2};--c3:${c3}"><i></i><span>${t}</span></button>`; }).join("")}</div>${o.locked ? '<p class="dz-fix">تقدر تجرّب كل شي، والحفظ في الباقة الاحترافية.</p>' : ""}`);
     chips(DEFAULT_CHIPS);
     return { ask };
   }
