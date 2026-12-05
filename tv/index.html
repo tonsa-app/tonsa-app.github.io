@@ -42,6 +42,7 @@ footer span{margin-inline:6vmin}footer em{font-style:normal;color:var(--a)}
 .qr-card .qr{width:44vmin;height:44vmin;margin:0 auto}.qr svg{width:100%;height:100%}
 .qr-card p{font:800 3.2vmin/1.3 Alexandria;margin:2.4vmin 0 .4vmin}.qr-card span{color:#6B6268;font-size:2.2vmin}
 .arrow{position:absolute;bottom:4vmin;font-size:2.6vmin;color:var(--mute);animation:bob 1.6s ease-in-out infinite}
+.cust{flex-direction:column}#nx{position:absolute;bottom:5vmin;left:0;right:0}.nextup{display:inline-block;padding:1.2vmin 3vmin;border-radius:99px;background:rgba(255,255,255,.1);font-size:2.6vmin;color:var(--mute)}.nextup b{color:#fff;font-size:3.4vmin;margin-inline-start:1vmin}
 .done{animation:in .5s both}.done .ok{width:30vmin;height:30vmin;border-radius:50%;margin:0 auto 4vmin;background:var(--a);display:grid;place-items:center;box-shadow:0 0 0 0 var(--a);animation:pulse 1.4s ease-out 3}
 .done .ok svg{width:16vmin;stroke:var(--bg)}.done h1{font:900 7vmin/1.1 Alexandria;margin:0}.done p{color:var(--mute);font-size:3vmin}
 .idle h1{font:900 8vmin/1.1 Alexandria;margin:3vmin 0 1vmin}.idle p{color:var(--mute);font-size:3vmin;margin:0;min-height:5vmin;transition:opacity .4s}
@@ -105,23 +106,26 @@ function drawBoard(j){
 }
 const IDLE=["امسح الكود اللي يطلع هنا بعد ما تطلب","جوالك يرن لما يجهز طلبك","بدون تطبيق، بس كاميرا جوالك"];
 let idleI=0;
-let thanked=null;
+// الدور: أقدم فاتورة ما انمسحت تبقى لين صاحبها يمسح، وبعدها تطلع اللي بعدها تلقائي
+let shown=null;
 function drawCustomer(j){
   $("#sub").textContent="";
-  const recent=j.order_at&&Date.now()-Date.parse(j.order_at)<12*60000;
-  const fresh=j.order_id&&j.order_status==="received"&&!j.order_scanned&&recent;
-  // العميل مسح: نشكره ٦ ثواني
-  if(j.order_id&&j.order_id===lastOrder&&j.order_scanned&&thanked!==j.order_id){ thanked=j.order_id; doneUntil=Date.now()+6000;
+  const q=Array.isArray(j.queue)?j.queue:[];
+  // اللي كان معروض انمسح (طلع من الدور): نشكره ثانيتين ونص
+  if(shown&&!q.some(o=>o.id===shown)){ shown=null; doneUntil=Date.now()+2500;
     $("#main").innerHTML=`<div class="cust"><div class="done"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div><h1>تمام! بنرن عليك</h1><p>اجلس وارتاح، جوالك ينبّهك لما يجهز</p></div></div>`; return; }
   if(Date.now()<doneUntil) return;
-  if(fresh){
-    if(lastOrder!==j.order_id||!document.querySelector(".qr-card")){
-      lastOrder=j.order_id;
-      const qr=qrcode(0,"M"); qr.addData(`https://tonsa-app.github.io/o/?id=${j.order_id}`); qr.make();
-      $("#main").innerHTML=`<div class="cust"><div class="qr-card"><small>طلب رقم</small><b class="num">${esc(AR(j.number))}</b><div class="qr">${qr.createSvgTag({cellSize:6,margin:0,scalable:true})}</div><p>امسحه بكاميرا جوالك</p><span>ويرن جوالك أول ما يجهز طلبك</span></div></div>`;
-    }
+  const cur=q[0];
+  if(cur){
+    const next=q.length>1?`<div class="nextup">بعده: <b class="num">${q.slice(1).map(o=>esc(AR(o.number))).join("، ")}</b></div>`:"";
+    if(shown!==cur.id||!document.querySelector(".qr-card")){
+      shown=cur.id;
+      const qr=qrcode(0,"M"); qr.addData(`https://tonsa-app.github.io/o/?id=${cur.id}`); qr.make();
+      $("#main").innerHTML=`<div class="cust"><div class="qr-card"><small>فاتورة رقم</small><b class="num">${esc(AR(cur.number))}</b><div class="qr">${qr.createSvgTag({cellSize:6,margin:0,scalable:true})}</div><p>امسحه بكاميرا جوالك</p><span>ويرن جوالك أول ما يجهز طلبك</span></div><div id="nx">${next}</div></div>`;
+    } else { const nx=document.getElementById("nx"); if(nx&&nx.innerHTML!==next) nx.innerHTML=next; }
     return;
   }
+  shown=null;
   if(!document.querySelector(".idle")) $("#main").innerHTML=`<div class="cust"><div class="idle">${PG}<h1>أهلًا فيك</h1><p id="hint">${IDLE[0]}</p></div></div>`;
 }
 setInterval(()=>{ const h=$("#hint"); if(!h) return; h.style.opacity=0; setTimeout(()=>{ idleI=(idleI+1)%IDLE.length; h.textContent=IDLE[idleI]; h.style.opacity=1; },400); },5000);
