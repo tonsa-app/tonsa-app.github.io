@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#12050A">
+<meta name="apple-itunes-app" content="app-id=6838883741">
+<title>تابع طلبك — Tonsa</title>
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;900&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--p:#E5303C;--a:#F5B82E;--bg:#12050A}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{min-height:100dvh;background:radial-gradient(120% 70% at 50% -10%,var(--p),var(--bg) 72%);color:#fff;font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(26px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom))}
+.shop{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.14);display:grid;place-items:center;font:900 19px Alexandria;overflow:hidden}.logo img{width:100%;height:100%;object-fit:cover}
+h1{font:900 30px/1.2 Alexandria;margin:26px 0 4px;text-align:center}
+.sub{opacity:.75;margin:0 0 22px;text-align:center}
+/* جهاز بيجر: الرقم يطلع على شاشته */
+.pager{width:min(320px,100%);background:linear-gradient(170deg,color-mix(in srgb,var(--p) 85%,#fff) ,var(--p) 40%,color-mix(in srgb,var(--p) 70%,#000));border-radius:44px;padding:22px 22px 26px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.35)}
+.lcd{position:relative;background:#1A2318;border-radius:18px;padding:14px 16px;box-shadow:inset 0 3px 10px rgba(0,0,0,.6)}
+.lcd small{display:block;color:#9CC79A;opacity:.7;font-weight:700;font-size:12px}
+.lcd input{width:100%;background:none;border:0;outline:none;color:#C8F5C2;text-shadow:0 0 12px rgba(160,255,150,.55);font:900 54px/1.15 Alexandria;letter-spacing:.06em;text-align:center;caret-color:var(--a)}
+.lcd input::placeholder{color:rgba(200,245,194,.18)}
+.dots{display:flex;justify-content:center;gap:10px;margin:18px 0 16px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(0,0,0,.25)}
+button{width:100%;min-height:58px;border:0;border-radius:999px;background:var(--a);color:#2B1A00;font:900 19px Alexandria;cursor:pointer;box-shadow:0 6px 0 color-mix(in srgb,var(--a) 60%,#000)}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--a) 60%,#000)}
+button:disabled{opacity:.6}
+.err{min-height:26px;margin:14px 0 0;color:#FFD3D6;font-weight:700;text-align:center}
+.how{display:flex;gap:18px;justify-content:center;margin-top:auto;padding-top:26px;opacity:.75;font-size:13px;text-align:center}
+.how span{display:grid;gap:4px;justify-items:center;max-width:90px}.how svg{width:26px;height:26px}
+.shake{animation:sh .4s}@keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="shop"><span class="logo" id="logo">T</span><span id="shop">…</span></div>
+<h1 id="h1">وش رقم طلبك؟</h1><p class="sub" id="sub">مكتوب على فاتورتك. نرن على جوالك أول ما يجهز.</p>
+<form class="pager" id="f"><div class="lcd"><small id="lcdT">رقم الطلب</small><label for="n" style="position:absolute;width:1px;height:1px;overflow:hidden">رقم الطلب</label><input id="n" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="٠٠" autofocus></div>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div><button type="submit" id="go">تابع طلبي</button><p class="err" id="err" role="alert"></p></form>
+<div class="how" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></svg>بدون تطبيق</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>يرن لما يجهز</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Tonsa</span></div>
+<script>
+const SB="https://mqwtgwqyohrrvfjqwtgm.supabase.co", KEY="sb_publishable_Dudu901qJs-L-_JqynRQ6Q_dYUVj0vX";
+const C=new URLSearchParams(location.search).get("c")||"", $=(i)=>document.getElementById(i);
+const en=!(navigator.language||"ar").toLowerCase().startsWith("ar");
+const latin=(v)=>String(v).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6f0).replace(/\s/g,"");
+const rpc=(fn,b)=>fetch(`${SB}/rest/v1/rpc/${fn}`,{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY},body:JSON.stringify(b)}).then(r=>r.ok?r.json():null).catch(()=>null);
+if(en){ document.documentElement.lang="en"; document.documentElement.dir="ltr"; $("h1").textContent="What's your order number?"; $("sub").textContent="It's on your receipt. Your phone rings when it's ready."; $("lcdT").textContent="Order number"; $("go").textContent="Track my order"; }
+(async()=>{
+  const j=await rpc("get_shop",{p_code:C});
+  if(!j){ $("shop").textContent="Tonsa"; return; }
+  $("shop").textContent=j.name; document.title=(en?"Track your order — ":"تابع طلبك — ")+j.name;
+  const t=j.theme||{}, r=document.documentElement.style;
+  if(/^#[0-9a-f]{6}$/i.test(t.primary||"")) r.setProperty("--p",t.primary);
+  if(/^#[0-9a-f]{6}$/i.test(t.accent||"")) r.setProperty("--a",t.accent);
+  if(/^#[0-9a-f]{6}$/i.test(t.background||"")&&t.style!=="light") r.setProperty("--bg",t.background);
+  if(j.logo){ const im=new Image(); im.src=j.logo; im.alt=""; $("logo").textContent=""; $("logo").appendChild(im); } else $("logo").textContent=j.name.trim().charAt(0);
+})();
+$("f").onsubmit=async(e)=>{
+  e.preventDefault(); const n=latin($("n").value); $("err").textContent="";
+  if(!n){ $("n").focus(); return; }
+  $("go").disabled=true; $("go").textContent=en?"One sec…":"لحظة…";
+  const r=await rpc("find_order",{p_code:C,p_number:n});
+  if(r&&r.id){ location.href="/o/?id="+r.id; return; }
+  $("go").disabled=false; $("go").textContent=en?"Track my order":"تابع طلبي";
+  $("err").textContent=en?"We couldn't find that order. Check the number on your receipt.":"ما لقينا طلب بهالرقم. تأكد من الرقم على فاتورتك.";
+  $("f").classList.remove("shake"); void $("f").offsetWidth; $("f").classList.add("shake");
+};
+</script></body></html>

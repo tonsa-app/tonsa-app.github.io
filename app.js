@@ -45,6 +45,10 @@ const P = {
   print: '<path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   star: '<path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/>',
+  screens: '<rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="5" height="10" rx="1.2"/>',
+  tv: '<rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M10 9.5v5l4-2.5z"/>',
+  chef: '<path d="M6 13.9V20h12v-6.1A4 4 0 0 0 17 6a5 5 0 0 0-10 0 4 4 0 0 0-1 7.9z"/><path d="M6 17h12"/>',
+  tablet: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
 };
 const I = (n, cls = "i") => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
@@ -153,6 +157,7 @@ const clock = (d) => new Date(d).toLocaleTimeString("ar-SA-u-nu-arab", { hour: "
 const ROUTES = [
   { id: "home", t: () => "الرئيسية", icon: "home", show: () => true },
   { id: "orders", t: () => isWash() ? "السيارات" : "الطلبات", icon: "orders", show: () => !isLoyaltyOnly() },
+  { id: "screens", t: () => "الشاشات", icon: "screens", show: () => !isLoyaltyOnly() },
   { id: "loyalty", t: () => "الولاء", icon: "loyalty", show: () => true },
   { id: "reports", t: () => "التقارير", icon: "reports", show: () => isManager() && !isLoyaltyOnly() },
   { id: "design", t: () => "التصميم", icon: "design", show: () => isManager() && !isLoyaltyOnly(), lock: () => !isPro() },
@@ -168,6 +173,7 @@ function route() {
   }
   if (!S.cafe) return boot();
   const want = (location.hash.match(/^#\/?(\w+)/) || [])[1];
+  if (want === "kitchen" && !isLoyaltyOnly()) return renderKitchen();
   const avail = ROUTES.filter((r) => r.show());
   const r = avail.find((x) => x.id === want) || avail[0];
   if (r.id !== want) { history.replaceState(null, "", "#" + r.id); }
@@ -308,7 +314,7 @@ function setupStep(base) {
     busy(btn, true);
     try {
       const j = await call("signup", null, { name, kind, phone, pin, onboarding }, false);
-      try { localStorage.setItem("tonsa.setup." + j.code, JSON.stringify({ at: Date.now(), done: [] })); } catch {}
+      try { localStorage.setItem("tonsa.setup." + j.code, JSON.stringify({ at: Date.now(), done: [], type: onboarding.type })); } catch {}
       S.session = { code: j.code, pin }; save();
       const w = await staff("login"); S.cafe = w.cafe;
       $(".auth-form").innerHTML = `<div class="auth-card"><div class="welcome">
@@ -375,7 +381,7 @@ function renderShell(id) {
   window.TonsaBot?.setContext("app-" + id);
   stopPoll();
   renewBar();
-  ({ home: viewHome, orders: viewOrders, loyalty: viewLoyalty, reports: viewReports, design: viewDesign, settings: viewSettings, plan: viewPlan })[id]();
+  ({ home: viewHome, orders: viewOrders, screens: viewScreens, loyalty: viewLoyalty, reports: viewReports, design: viewDesign, settings: viewSettings, plan: viewPlan })[id]();
 }
 // تذكير قبل ما يخلص الاشتراك بـ ٥ أيام (للمدير بس)
 function renewBar() {
@@ -539,7 +545,7 @@ async function refresh() {
     S.first = false;
     // الطلبات اللي ننتظر نرسل "جاهز" لها (مهلة التراجع) تبقى جاهزة عندنا
     S.orders = j.orders.map((o) => S.pending.has(o.id) ? { ...o, status: "ready" } : o);
-    if ($("#board")) drawBoard(fresh.map((o) => o.id));
+    if ($("#board")) drawBoard(fresh.map((o) => o.id)); else if ($("#kboard")) drawKitchen(fresh.map((o) => o.id));
   } catch (e) { if ($("#board") && !S.orders.length) $("#board").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 function viewOrders() {
@@ -547,6 +553,7 @@ function viewOrders() {
   const actions = `<button class="btn line" id="rush" aria-pressed="${!!C().prefs?.rush}">${I("bolt")} وضع الزحمة</button><button class="btn line" id="callAll">${I("bell")} نداء للجاهزين</button>${wash ? `<button class="btn line" id="signQR">${I("print")} باركود المغسلة</button>` : ""}`;
   main.innerHTML = top(wash ? "السيارات" : "الطلبات", wash ? "العميل يسجّل سيارته من باركود المغسلة، وتطلع هنا على طول." : "اكتب رقم الطلب، وخل العميل يمسح الباركود.", actions)
     + (expired() ? lockCard("انتهى اشتراكك", "تقدر تشوف الطلبات، بس ما تقدر تضيف جديد لين تجدد.") : "")
+    + (C().prefs?.closed ? `<div class="closed-bar">${I("lock")}<span class="grow">الفرع موقوف، ما تنضاف طلبات جديدة.</span>${isManager() ? '<a class="btn sm ink" href="#settings">شغّله</a>' : ""}</div>` : "")
     + (wash ? "" : `<form class="compose" id="compose"><label class="sr" for="num">رقم الطلب</label><input class="input" id="num" inputmode="numeric" placeholder="رقم الطلب" maxlength="12" autocomplete="off" ${expired() ? "disabled" : "autofocus"}><button class="btn red" type="submit" ${expired() ? "disabled" : ""}>${I("plus")} أضف</button></form>`)
     + `<div class="strip" id="strip"></div>
     <div class="seg lanes-seg" role="group" aria-label="المرحلة">${[["received", "جديد"], ["preparing", wash ? "نغسل" : "نحضّر"], ["ready", "جاهز"]].map(([k, t]) => `<button type="button" data-lane="${k}" aria-pressed="${S.lane === k}">${t}</button>`).join("")}</div>
@@ -594,6 +601,7 @@ function showSignQR() {
     (m) => ($("#cp", m).onclick = () => navigator.clipboard?.writeText(link).then(() => toast("انسخ الرابط"))));
 }
 function drawBoard(flash = []) {
+  if (!$("#board")) return $("#kboard") && drawKitchen();
   const wash = isWash(), w = C().wash || {};
   const lanes = [["received", "جديد", "var(--blue)"], ["preparing", wash ? "نغسل" : "نحضّر", "var(--coral)"], ["ready", "جاهز، ينتظر العميل", "var(--saffron)"]];
   const by = (s) => S.orders.filter((o) => o.status === s).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
@@ -796,11 +804,27 @@ const LOY_TPL = [
   { id: "gold", t: "ذهبي", color: "#1A1408", accent: "#F5B82E" },
 ];
 const LOY_ICONS = [["cup", "كوب"], ["iced", "مثلج"], ["croissant", "كرواسون"], ["donut", "دونات"], ["burger", "برقر"], ["pizza", "بيتزا"], ["icecream", "آيسكريم"], ["car", "سيارة"], ["drop", "قطرة"], ["sparkle", "لمعة"], ["star", "نجمة"], ["heart", "قلب"]];
-function designer(L0, pl) {
-  const L = { on: false, goal: 10, bonus: 0, reward_ar: "", reward_en: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...L0 };
+function designer(L0, pl, mode = S.lMode || "ai") {
+  S.lMode = mode;
+  if (!S.dL || S.dL._code !== C().code) S.dL = { on: false, goal: 10, bonus: 0, reward_ar: "", reward_en: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...L0, _code: C().code };
+  const L = S.dL;
   const box = $("#designer");
+  const saveL = async () => { const { _code, ...loy } = L; await loyalty("loyalty_save", { loyalty: loy }); };
+  if (mode === "ai") {
+    box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء بعد ما تعتمد.</p></div>${modeSeg("ai")}</div>
+      <div class="opt" style="margin-top:10px"><div class="grow"><b>البطاقة شغّالة</b><span>العملاء يجمعون أختام</span></div><label class="toggle"><input type="checkbox" id="on" ${L.on ? "checked" : ""} aria-label="تشغيل بطاقة الولاء"><span></span></label></div>
+      <div id="dzHost" class="dz-card" style="margin-top:12px"></div><button class="btn red lg block" id="save" style="margin-top:12px">احفظ التصميم</button>`;
+    const draw = () => { $("#stage").innerHTML = loyPreview(L); mountCard(); };
+    $$("[data-mode]", box).forEach((b) => (b.onclick = () => designer(L0, pl, b.dataset.mode)));
+    $("#on").onchange = (e) => { L.on = e.target.checked; };
+    $("#save").onclick = (e) => act(e.currentTarget, saveL, L.on ? "انحفظت، والبطاقة شغّالة" : "انحفظت (البطاقة متوقفة)");
+    window.TonsaDesigner?.mount($("#dzHost"), { kind: "card", shop: shopCtx(), locked: false, get: () => L,
+      apply: (patch, replace) => { if (replace) { const keep = { _code: L._code, on: L.on }; Object.keys(L).forEach((k) => delete L[k]); Object.assign(L, patch, keep); } else Object.assign(L, patch); draw(); },
+      save: saveL });
+    draw(); return;
+  }
   const opt = (name, vals, cur) => `<div class="seg" role="group">${vals.map(([v, t]) => `<button type="button" data-k="${name}" data-v="${v}" aria-pressed="${cur === v}">${t}</button>`).join("")}</div>`;
-  box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء وفي التطبيق على طول.</p></div>
+  box.innerHTML = `<div class="row"><div class="grow"><h2>تصميم البطاقة</h2><p class="hint">التعديل يطلع للعملاء وفي التطبيق على طول.</p></div>${modeSeg("manual")}
       <label class="toggle"><input type="checkbox" id="on" ${L.on ? "checked" : ""} aria-label="تشغيل بطاقة الولاء"><span></span></label></div>
     <div class="grid" style="margin-top:14px">
       <div class="field"><span class="label">الشكل</span><div class="tpls">${LOY_TPL.map((t) => `<button type="button" class="tpl" data-tpl="${t.id}" aria-pressed="${L.color === t.color}"><i style="background:${t.color};--a:${t.accent}"></i>${t.t}</button>`).join("")}</div></div>
@@ -830,7 +854,8 @@ function designer(L0, pl) {
   $("#accent").oninput = (e) => { L.accent = e.target.value.toUpperCase(); draw(); };
   [["#ra", "reward_ar"], ["#re", "reward_en"], ["#msg", "message"]].forEach(([s, k]) => ($(s).oninput = (e) => { L[k] = e.target.value; draw(); }));
   $("#on").onchange = (e) => { L.on = e.target.checked; };
-  $("#save").onclick = (e) => act(e.currentTarget, async () => { await loyalty("loyalty_save", { loyalty: L }); }, L.on ? "انحفظت، والبطاقة شغّالة" : "انحفظت (البطاقة متوقفة)");
+  $$("[data-mode]", box).forEach((b) => (b.onclick = () => designer(L0, pl, b.dataset.mode)));
+  $("#save").onclick = (e) => act(e.currentTarget, saveL, L.on ? "انحفظت، والبطاقة شغّالة" : "انحفظت (البطاقة متوقفة)");
   draw();
 }
 
@@ -931,20 +956,23 @@ const PRESETS = [
   ["gold", "✨", "ذهبي", "#C9A227", "#FFE7A3", "#0C0A06", "glow", "spotlight"],
 ];
 const TONES = [["tonsa", "Tonsa"], ["bell", "جرس"], ["chime", "رنين"], ["marimba", "ماريمبا"], ["harp", "هارب"], ["happy", "فرح"], ["soft", "هادي"], ["oriental", "شرقي"], ["digital", "رقمي"], ["alert", "تنبيه"], ["cup", "فنجال"], ["drops", "قطرات"], ["horn", "بوق"]];
-function viewDesign() {
+// المصمم يعدّل على نفس المسودة اللي في اليدوي، فالتنقل بينهم ما يضيّع شي
+const modeSeg = (cur) => `<div class="seg dz-mode" role="group" aria-label="طريقة التصميم"><button type="button" data-mode="ai" aria-pressed="${cur === "ai"}">${I("sparkle")} المصمم</button><button type="button" data-mode="manual" aria-pressed="${cur === "manual"}">يدوي</button></div>`;
+function shopCtx() { let st = null; try { st = JSON.parse(localStorage.getItem("tonsa.setup." + C().code) || "null"); } catch {} const ob = C().onboarding || {}, t = ob.type || st?.type;
+  return { name: C().name, kind: C().kind, city: C().prefs?.city || ob.city || "", type: { cafe: "coffee", restaurant: "restaurant", bakery: "bakery", juice: "juice", truck: "burger", wash: "carwash" }[t] || null }; }
+function viewDesign(mode = S.dMode || "ai") {
+  S.dMode = mode;
   const main = $("#main");
-  const T = { primary: "#F03842", accent: "#FABD33", background: "#12050A", style: "glow", layout: "spotlight", sound: "tonsa", show_ready: true, ...(C().theme || {}) };
-  let name = C().name;
+  if (!S.dT || S.dT._code !== C().code) S.dT = { primary: "#F03842", accent: "#FABD33", background: "#12050A", style: "glow", layout: "spotlight", sound: "tonsa", show_ready: true, ...(C().theme || {}), _code: C().code, _name: C().name };
+  const T = S.dT;
   const locked = !isPro();
   const seg = (k, vals) => `<div class="seg" role="group">${vals.map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${T[k] === v}" ${locked ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
   const txt = (k, label, ph, max) => `<div class="field"><label for="t_${k}">${label}</label><input class="input" id="t_${k}" data-t="${k}" maxlength="${max}" value="${esc(T[k] || "")}" placeholder="${esc(ph)}" ${locked ? "disabled" : ""}></div>`;
-  main.innerHTML = top("التصميم", "شكل التذكرة اللي يشوفها العميل في جواله، وشاشة الطلبات.") + (locked ? lockCard("التصميم في الاحترافية", "شعارك وألوانك وكلامك ونغمة النداء على تذكرة العميل.") + "<div style='height:16px'></div>" : "")
-    + `<div class="loy"><div class="grid">
-      <section class="card"><h2>قوالب جاهزة</h2><p class="hint">اختر واحد وعدّل عليه.</p><div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-p="${p[0]}" ${locked ? "disabled" : ""}><i style="background:${p[6] === "light" ? p[5] : `radial-gradient(circle at 50% 30%,${p[3]},${p[5]})`};color:${p[4]}">${p[1]}</i><span>${p[2]}</span></button>`).join("")}</div></section>
+  const manual = `<section class="card"><h2>قوالب جاهزة</h2><p class="hint">اختر واحد وعدّل عليه.</p><div class="presets">${PRESETS.map((p) => `<button type="button" class="preset" data-p="${p[0]}" ${locked ? "disabled" : ""}><i style="background:${p[6] === "light" ? p[5] : `radial-gradient(circle at 50% 30%,${p[3]},${p[5]})`};color:${p[4]}">${p[1]}</i><span>${p[2]}</span></button>`).join("")}</div></section>
       <section class="card grid"><h2>الهوية</h2>
         <div class="row wrap"><span class="logo" id="logoPrev" style="width:64px;height:64px;border-radius:18px;background:var(--field);display:grid;place-items:center;overflow:hidden">${T.logo ? `<img src="${esc(T.logo)}" alt="شعارك" style="width:100%;height:100%;object-fit:cover">` : I("plus")}</span>
           <label class="btn line sm" ${locked ? 'aria-disabled="true"' : ""}>ارفع الشعار<input type="file" id="logo" accept="image/png,image/jpeg" class="sr" ${locked ? "disabled" : ""}></label>${T.logo ? '<button class="btn ghost sm" id="nologo">شيل الشعار</button>' : ""}</div>
-        <div class="field"><label for="nm">اسم المحل</label><input class="input" id="nm" maxlength="40" value="${esc(name)}" ${locked ? "disabled" : ""}></div>
+        <div class="field"><label for="nm">اسم المحل</label><input class="input" id="nm" maxlength="40" value="${esc(T._name)}" ${locked ? "disabled" : ""}></div>
         <div class="colors">${[["primary", "الأساسي"], ["accent", "الثانوي"], ["background", "الخلفية"]].map(([k, t]) => `<label><input type="color" data-c="${k}" value="${T[k]}" ${locked ? "disabled" : ""}> ${t}</label>`).join("")}</div>
         <div class="field"><span class="label">الأسلوب</span>${seg("style", [["glow", "توهج"], ["solid", "لون سادة"], ["light", "فاتح"]])}</div>
         <div class="field"><span class="label">الترتيب</span>${seg("layout", [["spotlight", "كلاسيك"], ["ticket", "تذكرة"], ["split", "نصّين"], ["minimal", "بسيط"], ["neon", "نيون"]])}</div>
@@ -952,29 +980,97 @@ function viewDesign() {
       <section class="card grid"><h2>الكلام</h2>
         ${txt("headline", "العنوان", "طلبك رقم", 40)}${txt("waiting_title", "وهو ينتظر", "نحضّر طلبك", 40)}${txt("ready_title", "لما يجهز", "طلبك جاهز!", 40)}${txt("ready_subtitle", "تحتها", "تفضّل استلمه من الكاونتر", 80)}${txt("instruction", "تعليمات المسح", "امسح الباركود عشان يوصلك تنبيه", 90)}
       </section>
-      <section class="card"><h2>نغمة النداء</h2><p class="hint">اضغط عشان تسمعها.</p><div class="row wrap">${TONES.map(([v, t]) => `<button type="button" class="btn sm ${T.sound === v ? "ink" : "line"}" data-tone="${v}" ${locked ? "disabled" : ""}>${I("play", "i")} ${t}</button>`).join("")}</div></section>
+      <section class="card"><h2>نغمة النداء</h2><p class="hint">اضغط عشان تسمعها.</p><div class="row wrap">${TONES.map(([v, t]) => `<button type="button" class="btn sm ${T.sound === v ? "ink" : "line"}" data-tone="${v}" ${locked ? "disabled" : ""}>${I("play", "i")} ${t}</button>`).join("")}</div></section>`;
+  main.innerHTML = top("التصميم", "شكل التذكرة اللي يشوفها العميل في جواله، وشاشة الطلبات.", modeSeg(mode)) + (locked ? lockCard("الحفظ في الاحترافية", "جرّب المصمم وشوف المعاينة. شعارك وألوانك ونغمتك تتحفظ في الاحترافية.") + "<div style='height:16px'></div>" : "")
+    + `<div class="loy"><div class="grid">${mode === "ai" ? '<section class="card dz-card" id="dzHost"></section>' : manual}
       <button class="btn red lg" id="save" ${locked ? "disabled" : ""}>احفظ التصميم</button>
     </div><aside class="loy-stage" id="stage" aria-label="معاينة"></aside></div>`;
   const draw = () => {
     const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 70%)` : T.style === "solid" ? T.primary : T.background;
     const ink = light ? "#1B1418" : "#fff";
-    $("#stage").innerHTML = `<div style="width:min(300px,100%);border-radius:40px;padding:10px;background:#111;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)"><div class="screen-prev" style="background:${bg};color:${ink}">
-      <div>${T.logo ? `<img src="${esc(T.logo)}" alt="" style="width:56px;height:56px;border-radius:16px;object-fit:cover;margin-bottom:8px">` : ""}<div style="font-weight:700;opacity:.85">${esc(name)}</div>
+    $("#stage").innerHTML = `<div class="phone-prev"><div class="screen-prev" style="background:${bg};color:${ink}">
+      <div>${T.logo ? `<img src="${esc(T.logo)}" alt="" style="width:56px;height:56px;border-radius:16px;object-fit:cover;margin-bottom:8px">` : ""}<div style="font-weight:700;opacity:.85">${esc(T._name)}</div>
       <div class="s" style="margin-top:14px">${esc(T.headline || "طلبك رقم")}</div>
       <div style="font:700 ${T.layout === "minimal" ? 64 : 84}px/1 var(--num);color:${light ? T.primary : T.layout === "neon" ? T.accent : ink};${T.layout === "neon" ? `text-shadow:0 0 24px ${T.accent}` : ""}${T.layout === "ticket" ? `;background:${light ? "#fff" : "rgba(255,255,255,.12)"};border-radius:20px;padding:14px 22px;display:inline-block;margin-top:6px` : ""}">${AR(27)}</div>
-      <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div></div><p class="hint" style="text-align:center">معاينة تقريبية لتذكرة العميل</p>`;
+      <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div></div><p class="hint" style="text-align:center">معاينة تذكرة العميل</p>`;
+    $("#stage").classList.remove("pulse"); void $("#stage").offsetWidth; $("#stage").classList.add("pulse");
   };
+  const saveIt = async () => { const { _code, _name, ...theme } = T; const r = await staff("theme", { theme, name: _name }); S.cafe = r.cafe; };
   draw();
+  $$("[data-mode]").forEach((b) => (b.onclick = () => viewDesign(b.dataset.mode)));
+  $("#save").onclick = (e) => act(e.currentTarget, saveIt, "انحفظ. التذاكر الجديدة بالشكل الجديد");
+  if (mode === "ai") {
+    window.TonsaDesigner?.mount($("#dzHost"), { kind: "pager", shop: shopCtx(), locked, get: () => T, readImage,
+      play: (v) => new Audio(`sounds/${v}.wav`).play().catch(() => {}),
+      apply: (patch, replace) => { if (replace) { const keep = { _code: T._code, _name: T._name }; Object.keys(T).forEach((k) => delete T[k]); Object.assign(T, patch, keep); } else for (const [k, v] of Object.entries(patch)) v === undefined ? delete T[k] : (T[k] = v); draw(); },
+      save: saveIt });
+    return;
+  }
   if (locked) return;
   $$("[data-p]").forEach((b) => (b.onclick = () => { const p = PRESETS.find((x) => x[0] === b.dataset.p); Object.assign(T, { primary: p[3], accent: p[4], background: p[5], style: p[6], layout: p[7] }); $$("[data-c]").forEach((i) => (i.value = T[i.dataset.c])); $$("[data-k]").forEach((x) => x.setAttribute("aria-pressed", T[x.dataset.k] === x.dataset.v)); $$("[data-p]").forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); }));
   $$("[data-c]").forEach((i) => (i.oninput = () => { T[i.dataset.c] = i.value.toUpperCase(); draw(); }));
   $$("[data-k]").forEach((b) => (b.onclick = () => { T[b.dataset.k] = b.dataset.v; $$(`[data-k=${b.dataset.k}]`).forEach((x) => x.setAttribute("aria-pressed", x === b)); draw(); }));
   $$("[data-t]").forEach((i) => (i.oninput = () => { T[i.dataset.t] = i.value; draw(); }));
-  $("#nm").oninput = (e) => { name = e.target.value; draw(); };
+  $("#nm").oninput = (e) => { T._name = e.target.value; draw(); };
   $$("[data-tone]").forEach((b) => (b.onclick = () => { T.sound = b.dataset.tone; $$("[data-tone]").forEach((x) => (x.className = "btn sm " + (x === b ? "ink" : "line"))); new Audio(`sounds/${T.sound}.wav`).play().catch(() => {}); }));
   $("#logo").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { T.logo = await readImage(f, 256); $("#logoPrev").innerHTML = `<img src="${T.logo}" alt="شعارك" style="width:100%;height:100%;object-fit:cover">`; draw(); } catch (x) { toast(x.message); } };
-  $("#nologo") && ($("#nologo").onclick = () => { delete T.logo; $("#logoPrev").innerHTML = I("plus"); draw(); });
-  $("#save").onclick = (e) => act(e.currentTarget, async () => { const r = await staff("theme", { theme: T, name }); S.cafe = r.cafe; }, "انحفظ. التذاكر الجديدة بالشكل الجديد");
+  $("#nologo") && ($("#nologo").onclick = () => { delete T.logo; viewDesign("manual"); });
+}
+
+// ===== الشاشات =====
+const SITE = "https://tonsa-app.github.io";
+const SCR_ART = {
+  printed: `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="8" y="58" width="104" height="10" rx="3" fill="#C9A27A"/><g transform="translate(42 10) rotate(-4 18 24)"><rect width="38" height="50" rx="5" fill="#fff" stroke="#1B1418" stroke-width="2"/><rect x="9" y="8" width="20" height="20" rx="2" fill="#1B1418"/><rect x="13" y="12" width="5" height="5" fill="#fff"/><rect x="20" y="19" width="5" height="5" fill="#fff"/><rect x="9" y="34" width="20" height="4" rx="2" fill="#E5303C"/></g><circle cx="94" cy="22" r="3" fill="#F5B82E"/><circle cx="24" cy="30" r="2" fill="#E5303C"/></svg>`,
+  customer: `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="30" y="6" width="60" height="68" rx="8" fill="#1B1418"/><rect x="35" y="11" width="50" height="58" rx="4" fill="#fff"/><text x="60" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#E5303C">27</text><rect x="47" y="31" width="26" height="26" rx="3" fill="#1B1418"/><rect x="51" y="35" width="6" height="6" fill="#fff"/><rect x="62" y="46" width="6" height="6" fill="#fff"/><path d="M98 40l8-4M98 46h10M98 52l8 4" stroke="#F5B82E" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+  kitchen: `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="14" y="12" width="92" height="58" rx="8" fill="#1B1418"/>${[0, 1, 2].map((i) => `<rect x="${22 + i * 28}" y="20" width="22" height="20" rx="4" fill="${i === 2 ? "#F5B82E" : "#fff"}"/><text x="${33 + i * 28}" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="#1B1418">${[24, 25, 27][i]}</text>`).join("")}<rect x="22" y="46" width="78" height="16" rx="8" fill="#E5303C"/><text x="61" y="57" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">جاهز</text></svg>`,
+  tv: `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="6" y="6" width="108" height="60" rx="6" fill="#12050A"/><text x="34" y="44" text-anchor="middle" font-size="22" font-weight="700" fill="#F5B82E">27</text><text x="80" y="30" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" opacity=".6">31  32</text><text x="80" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" opacity=".6">33  35</text><path d="M58 14v44" stroke="#fff" stroke-opacity=".15"/><path d="M48 74h24" stroke="#1B1418" stroke-width="3" stroke-linecap="round"/><path d="M98 12c3 3 3 7 0 10M103 9c5 5 5 11 0 16" stroke="#E5303C" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+};
+function viewScreens() {
+  const c = C(), wash = isWash();
+  const L = {
+    printed: wash ? `${SITE}/w/?c=${encodeURIComponent(c.code)}` : `${SITE}/q/?c=${encodeURIComponent(c.code)}`,
+    poster: wash ? `${SITE}/w/sign.html?c=${encodeURIComponent(c.code)}` : `${SITE}/q/poster.html?c=${encodeURIComponent(c.code)}`,
+    customer: `${SITE}/tv/?k=${c.id}&m=c`, tv: `${SITE}/tv/?k=${c.id}`, kitchen: `${SITE}/#kitchen`,
+  };
+  const card = (k, t, d, extra = "") => `<section class="scr-card" data-scr="${k}"><div class="scr-art">${SCR_ART[k]}</div><div class="scr-body"><h3>${t}</h3><p>${d}</p>
+    <div class="scr-qr"><div class="qr">${qrSVG(L[k])}</div><small>امسحه بكاميرا ${k === "tv" ? "جوالك وافتحه على التلفزيون" : k === "printed" ? "جوالك تجرّبه مثل العميل" : "الجهاز"} عشان ${k === "printed" ? "تشوف وش يطلع له" : "تفتح الشاشة عليه"}</small></div>
+    <div class="row wrap">${extra}<a class="btn ${extra ? "line" : "ink"} sm" href="${L[k]}" target="_blank" rel="noopener">${I(k === "kitchen" ? "chef" : k === "tv" ? "tv" : k === "customer" ? "tablet" : "qr")} افتح</a><button class="btn line sm" data-copy="${esc(L[k])}">${I("copy")} الرابط</button></div></div></section>`;
+  $("#main").innerHTML = top("الشاشات", "كل جهاز في محلك له شاشة. افتحها مرة وتشتغل لحالها.")
+    + `<h2 class="scr-h">للعميل</h2><div class="scr-grid">
+      ${card("printed", wash ? "باركود المغسلة" : "الكود المطبوع", wash ? "تعلّقه بالمغسلة. العميل يمسحه ويسجّل سيارته وخدماته بنفسه." : "تحطه عند الكاشير. العميل يمسحه، يكتب رقم طلبه، ويوصله التنبيه.", `<a class="btn ink sm" href="${L.poster}" target="_blank" rel="noopener">${I("print")} اطبع اللوحة</a>`)}
+      ${wash ? "" : card("customer", "شاشة العميل", "آيباد قدام العميل. أول ما تضيف طلب يطلع باركوده عليها، والعميل يمسحه بجواله.")}
+    </div><h2 class="scr-h">للمحل</h2><div class="scr-grid">
+      ${card("kitchen", wash ? "شاشة العمّال" : "شاشة المطبخ", wash ? "تابلت عند الغسيل. يضغطون على السيارة أول ما تخلص، ويوصل العميل." : "تابلت في المطبخ. يضغطون على الطلب أول ما يجهز، ويرن جوال العميل. تحتاج رقم المحل.")}
+      ${card("tv", "شاشة الانتظار", "تلفزيون يعرض الطلبات الجاهزة وينادي أرقامها بالصوت. افتح الرابط في متصفح التلفزيون.")}
+    </div>`;
+  $$("[data-copy]").forEach((b) => (b.onclick = () => navigator.clipboard?.writeText(b.dataset.copy).then(() => toast("انسخ الرابط"))));
+}
+
+// شاشة المطبخ: ملء الشاشة، أزرار كبيرة
+function renderKitchen() {
+  stopPoll(); document.getElementById("tbot")?.remove();
+  const wash = isWash();
+  $("#root").innerHTML = `<div class="kit"><header class="kit-h"><div class="shop">${shopBadge().replace('<div class="shop">', "").replace(/<\/div>$/, "")}</div>
+    <b class="kit-clock" id="kclock"></b><div class="row"><button class="btn line sm kit-fs" id="kfs">ملء الشاشة</button><a class="btn ghost sm" href="#screens">${I("x")} اطلع</a></div></header>
+    <div class="kit-cols"><section><h2><i style="background:var(--blue)"></i>${wash ? "سيارات جديدة" : "جديد"} <span id="kn1"></span></h2><div class="kit-grid" id="k1"></div></section>
+    <section><h2><i style="background:var(--coral)"></i>${wash ? "نغسل" : "نحضّر"} <span id="kn2"></span></h2><div class="kit-grid" id="kboard"></div></section></div>
+    <p class="kit-tip">اضغط على ${wash ? "السيارة" : "الطلب"} عشان تنقله للخطوة الجاية. «جاهز» يرسل للعميل بعد ٥ ثواني، وتقدر تتراجع.</p></div>`;
+  const tick = () => { const el = $("#kclock"); if (el) el.textContent = clock(Date.now()); };
+  tick(); $("#kfs").onclick = () => document.documentElement.requestFullscreen?.().catch(() => {});
+  S.first = !S.orders.length;
+  drawKitchen(); refresh();
+  S.timer = setInterval(() => { tick(); if (!document.hidden) refresh(); }, 4000);
+}
+function drawKitchen(flash = []) {
+  const k1 = $("#k1"), k2 = $("#kboard"); if (!k1 || !k2) return;
+  const by = (st) => S.orders.filter((o) => o.status === st).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  const tile = (o, next) => { const m = mins(Date.now() - Date.parse(o.created_at)); return `<button type="button" class="kit-t${flash.includes(o.id) ? " new" : ""}${m >= 10 ? " late" : ""}" data-k="${o.id}" data-next="${next}">
+    <b>${isWash() && o.plate_num ? esc(AR(o.plate_num)) : esc(AR(o.number))}</b><small>${AR(m)} د</small><span>${next === "ready" ? I("check") + " جاهز" : (isWash() ? "نبدأ الغسيل" : "نبدأ")}</span></button>`; };
+  const a = by("received"), b = by("preparing");
+  k1.innerHTML = a.map((o) => tile(o, "preparing")).join("") || '<p class="kit-empty">ما فيه جديد</p>';
+  k2.innerHTML = b.map((o) => tile(o, "ready")).join("") || '<p class="kit-empty">ما فيه شي تحت التحضير</p>';
+  $("#kn1").textContent = a.length ? AR(a.length) : ""; $("#kn2").textContent = b.length ? AR(b.length) : "";
+  $$("[data-k]").forEach((el) => (el.onclick = () => { const o = S.orders.find((x) => x.id === el.dataset.k); if (!o) return; if (el.dataset.next === "ready") { setStatus(o, "ready"); } else { o.status = "preparing"; drawKitchen(); setStatus(o, "preparing"); } }));
 }
 
 // ===== الإعدادات =====
@@ -998,6 +1094,9 @@ function viewSettings() {
         <button class="btn line block" style="margin-top:12px" id="lo">${I("out")} خروج من هالجهاز</button></section>
     </div>
     <div class="grid">
+      ${mgr ? branchBox(c) : ""}
+      ${mgr && !isLoyaltyOnly() ? alertBox(c) : ""}
+      ${mgr && !isLoyaltyOnly() ? rateBox(c) : ""}
       ${wash && mgr ? `<section class="card" id="svcBox"><h2>خدماتك وأسعارك</h2><p class="hint">العميل يختار منها لما يسجّل سيارته.</p><div class="spin"></div></section>` : ""}
       ${wash && mgr ? `<section class="card grid" id="washBox"><h2>المغسلة الاحترافية</h2>${isPro() ? washBox(c.wash || {}) : lockCard("في الاحترافية", "عداد الغسيل، قائمة الفحص، وتذكير العميل يرجع.")}</section>` : ""}
       ${mgr && !isLoyaltyOnly() ? `<section class="card" id="adsBox"><h2>إعلانات على التذكرة</h2><p class="hint">صورة عرض تطلع للعميل وهو ينتظر.</p>${isPro() ? '<div class="spin"></div>' : lockCard("في الاحترافية", "عروضك قدام العميل وهو ينتظر طلبه.")}</section>` : ""}
@@ -1023,10 +1122,64 @@ function viewSettings() {
         act(ev.submitter, async () => { const r = await staff("logout_all", x); S.session.pin = r.pin; save(); S.cafe = (await staff("login")).cafe; close(); }, "طلعت كل الأجهزة. هذا الجهاز صار على الرقم الجديد");
       };
     });
+    bindBranch();
     if (wash) services();
     if (wash && isPro()) bindWash();
     if (!isLoyaltyOnly() && isPro()) ads();
   }
+}
+// ===== الفرع والتنبيه والتقييم =====
+const prefSave = async (x) => { const r = await staff("prefs", { prefs: x }); S.cafe.prefs = r.prefs || { ...(C().prefs || {}), ...x }; };
+function branchBox(c) {
+  const p = c.prefs || {};
+  return `<section class="card grid" id="brBox"><h2>الفرع</h2>
+    <div class="opt br-open${p.closed ? " off" : ""}"><span class="br-dot" aria-hidden="true"></span><div class="grow"><b id="brState">${p.closed ? "الفرع موقوف" : "الفرع شغّال"}</b><span>${p.closed ? "ما تنضاف طلبات جديدة لين تشغّله" : "تقدر توقفه وقت الإجازة أو الصيانة"}</span></div><label class="toggle"><input type="checkbox" id="brOn" ${p.closed ? "" : "checked"} aria-label="الفرع شغّال"><span></span></label></div>
+    <div class="grid g2"><div class="field"><label for="brName">اسم المحل</label><input class="input" id="brName" maxlength="40" value="${esc(c.name)}"></div>
+    <div class="field"><label for="brCity">المدينة</label><input class="input" id="brCity" maxlength="30" value="${esc(p.city || "")}" placeholder="حائل" list="brCities"><datalist id="brCities">${["حائل", "الرياض", "جدة", "مكة", "المدينة", "الدمام", "الخبر", "القصيم", "أبها", "تبوك", "الجوف", "جازان"].map((x) => `<option value="${x}">`).join("")}</datalist></div></div>
+    ${!isLoyaltyOnly() && !isWash() ? `<div class="grid g2"><div class="field"><label for="brPre">حرف قبل رقم الطلب</label><input class="input" id="brPre" maxlength="2" value="${esc(p.prefix || "")}" placeholder="مثلًا A" dir="ltr"><p class="hint" id="brPreH">${p.prefix ? `الطلب ٢٧ يطلع <b dir="ltr">${esc(p.prefix)}27</b>` : "اختياري. يفيد لو عندك أكثر من كاشير."}</p></div>
+    <div class="field"><label for="brLang">لغة العملاء الافتراضية</label><select class="input" id="brLang"><option value="auto" ${p.cust_lang !== "ar" ? "selected" : ""}>حسب جوال العميل</option><option value="ar" ${p.cust_lang === "ar" ? "selected" : ""}>العربية</option></select><p class="hint">لو جوال العميل بلغة ما ندعمها.</p></div></div>` : ""}
+    <button class="btn red" id="brSave">احفظ</button></section>`;
+}
+function alertBox(c) {
+  const m = c.prefs?.msg || {}, wash = isWash();
+  const dTA = wash ? "سيارتك جاهزة 🚗✨" : "طلبك جاهز 🎉", dBA = wash ? "سيارتك خلصت في {venue}، تقدر تستلمها." : "طلب رقم {number} جاهز في {venue}، تفضل استلمه.";
+  return `<section class="card grid" id="alBox"><h2>نص التنبيه</h2><p class="hint">اللي يطلع على شاشة قفل العميل. اتركه فاضي لنصنا. تقدر تكتب <button type="button" class="tok" data-tok="{number}">رقم الطلب</button> و<button type="button" class="tok" data-tok="{venue}">اسم المحل</button>.</p>
+    <div class="al-prev" aria-hidden="true"><div class="al-n"><span class="al-ic">${C().theme?.logo ? `<img src="${esc(C().theme.logo)}" alt="">` : "T"}</span><div class="grow"><div class="al-top"><b>Tonsa</b><small>الآن</small></div><b id="alPT"></b><p id="alPB"></p></div></div></div>
+    <div class="grid g2"><div class="field"><label for="alTA">العنوان (عربي)</label><input class="input" id="alTA" data-al maxlength="50" value="${esc(m.ta || "")}" placeholder="${dTA}"></div>
+    <div class="field"><label for="alBA">النص (عربي)</label><input class="input" id="alBA" data-al maxlength="140" value="${esc(m.ba || "")}" placeholder="${dBA}"></div>
+    <div class="field"><label for="alTE">العنوان (إنقليزي)</label><input class="input" id="alTE" data-al maxlength="50" dir="ltr" value="${esc(m.te || "")}" placeholder="Your order is ready 🎉"></div>
+    <div class="field"><label for="alBE">النص (إنقليزي)</label><input class="input" id="alBE" data-al maxlength="140" dir="ltr" value="${esc(m.be || "")}" placeholder="Order {number} is ready at {venue}."></div></div>
+    <button class="btn red" id="alSave">احفظ النص</button></section>`;
+}
+function rateBox(c) {
+  const p = c.prefs || {}, on = p.rate_on !== false, min = p.rate_min || 4;
+  return `<section class="card grid" id="rtBox"><h2>التقييم بعد الاستلام</h2>
+    <div class="opt"><div class="grow"><b>اسأل العميل عن تجربته</b><span>يطلع له ٤ وجوه بعد ما يجهز طلبه</span></div><label class="toggle"><input type="checkbox" id="rtOn" ${on ? "checked" : ""} aria-label="اسأل العميل عن تجربته"><span></span></label></div>
+    <div class="field"><span class="label">مين نوديه لتقييم قوقل؟</span><div class="faces-pick" role="radiogroup">
+      ${[[4, "😍", "اللي حبّوه بس"], [3, "🙂 😍", "الراضين وفوق"]].map(([v, f, t]) => `<label><input type="radio" name="rtMin" value="${v}" ${min === v ? "checked" : ""}><span><em>${f}</em>${t}</span></label>`).join("")}</div>
+    <p class="hint">${c.google_review_url ? "الزعلان ما نوديه لقوقل: يوصلك تنبيه تكلمه." : "حط رابط تقييمك في قوقل تحت قسم «المحل» عشان يشتغل."}</p></div></section>`;
+}
+function bindBranch() {
+  const brOn = $("#brOn");
+  if (brOn) brOn.onchange = (e) => act(null, async () => { await prefSave({ closed: !e.target.checked }); viewSettings(); }, e.target.checked ? "الفرع شغّال" : "وقّفنا الفرع");
+  $("#brPre") && ($("#brPre").oninput = (e) => { const v = e.target.value.toUpperCase(); $("#brPreH").innerHTML = v ? `الطلب ٢٧ يطلع <b dir="ltr">${esc(v)}27</b>` : "اختياري. يفيد لو عندك أكثر من كاشير."; });
+  $("#brSave") && ($("#brSave").onclick = (e) => act(e.currentTarget, async () => {
+    const nm = $("#brName").value.trim(); if (nm !== C().name) await staff("settings", { name: nm });
+    const x = { city: $("#brCity").value }; if ($("#brPre")) x.prefix = $("#brPre").value.trim().toUpperCase(); if ($("#brLang")) x.cust_lang = $("#brLang").value;
+    await prefSave(x); S.cafe = (await staff("login")).cafe;
+  }, "انحفظ"));
+  if ($("#alBox")) {
+    const wash = isWash(), shop = C().name;
+    const fill = (t) => t.replaceAll("{number}", AR(27)).replaceAll("{venue}", shop);
+    const prev = () => { $("#alPT").textContent = fill($("#alTA").value || $("#alTA").placeholder); $("#alPB").textContent = fill($("#alBA").value || $("#alBA").placeholder); };
+    let lastF = $("#alBA");
+    $$("[data-al]").forEach((i) => { i.oninput = prev; i.onfocus = () => (lastF = i); });
+    $$("[data-tok]").forEach((b) => (b.onclick = () => { const i = lastF, p = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, p) + b.dataset.tok + i.value.slice(p); i.focus(); prev(); }));
+    prev();
+    $("#alSave").onclick = (e) => act(e.currentTarget, () => prefSave({ msg: { ta: $("#alTA").value, ba: $("#alBA").value, te: $("#alTE").value, be: $("#alBE").value } }), "انحفظ. التنبيه الجاي بالنص الجديد");
+  }
+  $("#rtOn") && ($("#rtOn").onchange = (e) => act(null, () => prefSave({ rate_on: e.target.checked }), "انحفظ"));
+  $$("[name=rtMin]").forEach((r) => (r.onchange = () => act(null, () => prefSave({ rate_min: +r.value }), "انحفظ")));
 }
 function washBox(w) {
   return `<div class="grid g2"><div class="field"><label for="lm">السيارة تصير متأخرة بعد (دقيقة)</label><input class="input" id="lm" inputmode="numeric" value="${w.late_min || 25}"></div>
