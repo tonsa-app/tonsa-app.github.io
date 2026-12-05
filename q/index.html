@@ -65,8 +65,14 @@ const AR=(x)=>String(x).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
 const manual=()=>{ $("auto").hidden=true; $("pick").hidden=true; $("f").hidden=false; $("h1").textContent=en?"What's your order number?":"وش رقم طلبك؟"; $("sub").textContent=en?"It's on your receipt. Your phone rings when it's ready.":"مكتوب على فاتورتك. نرن على جوالك أول ما يجهز."; setTimeout(()=>$("n").focus(),50); };
 (async()=>{
   $("h1").textContent=en?"One moment":"لحظة"; $("sub").textContent="";
+  const pick=new URLSearchParams(location.search).get("pick")==="1";
+  if(!pick){
+    // بالدور: نعطيه أقدم فاتورة ما انمسحت، بدون ما يختار ولا يكتب
+    const got=await rpc("claim_order",{p_code:C});
+    if(got&&got.id){ $("h1").textContent=(en?"Order ":"طلب رقم ")+AR(got.number); $("autoT").textContent=en?"Opening your order…":"نفتح طلبك…"; location.replace("/o/?id="+got.id+"&q="+encodeURIComponent(C)); return; }
+    return manual();
+  }
   const list=await rpc("recent_orders",{p_code:C})||[];
-  if(list.length===1){ $("autoT").textContent=en?"Found it! Opening your order…":"لقيناه! نفتح طلبك…"; location.replace("/o/?id="+list[0].id); return; }
   if(list.length>1){
     $("auto").hidden=true; $("pick").hidden=false;
     $("h1").textContent=en?"Which one is yours?":"أي واحد طلبك؟"; $("sub").textContent=en?"Tap your order number":"اضغط على رقم طلبك";
