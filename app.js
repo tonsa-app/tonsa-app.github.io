@@ -242,33 +242,68 @@ function renderAuth(mode) {
 }
 
 // ===== تجهيز المحل (بعد بيانات الدخول): أسئلة سريعة تساعدنا نجهّز لك كل شي =====
+// رسومات صغيرة لكل نشاط (خط واحد، نفس سماكة أيقونات اللوحة)
+const OB_ART = {
+  cafe: '<path d="M7 11h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M20 12.5h1.5a2.5 2.5 0 0 1 0 5H19"/><path d="M11 4c-1 1.5 1 2.5 0 4M15 4c-1 1.5 1 2.5 0 4"/>',
+  restaurant: '<path d="M8 4v8a2 2 0 0 0 4 0V4M10 4v20"/><path d="M20 24V4c-2.5 1.5-4 4-4 8s1.5 5 4 5"/>',
+  bakery: '<path d="M5 18c0-6 4-10 9-10s9 4 9 10z"/><path d="M10 9l1.5 9M18 9l-1.5 9M14 8v10"/><path d="M5 18h18"/>',
+  juice: '<path d="M8 9h12l-1.5 15h-9z"/><path d="M14 9l3-6h3"/><path d="M9 14h10"/>',
+  truck: '<path d="M3 8h13v11H3zM16 12h5l3 4v3h-8"/><circle cx="8" cy="21" r="2"/><circle cx="19" cy="21" r="2"/>',
+  other: '<rect x="5" y="5" width="8" height="8" rx="2"/><rect x="15" y="5" width="8" height="8" rx="2"/><rect x="5" y="15" width="8" height="8" rx="2"/><path d="M19 15v8M15 19h8"/>',
+  wash: '<path d="M5 18l2-6a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 6v3H5z"/><circle cx="9" cy="21" r="1.6"/><circle cx="19" cy="21" r="1.6"/><path d="M10 6c0-1.5 1-2.5 1-2.5S12 4.5 12 6a1 1 0 0 1-2 0zM16 7c0-1.5 1-2.5 1-2.5S18 5.5 18 7a1 1 0 0 1-2 0z"/>',
+  wash_cafe: '<path d="M4 20l1.5-4.5A1.5 1.5 0 0 1 7 14.5h7a1.5 1.5 0 0 1 1.4 1L17 20v2H4z"/><path d="M15 6h8v3a4 4 0 0 1-4 4 4 4 0 0 1-4-4z"/>',
+  detail: '<path d="M14 3l2.2 5.8L22 11l-5.8 2.2L14 19l-2.2-5.8L6 11l5.8-2.2z"/><path d="M22 19l.8 2.2L25 22l-2.2.8L22 25l-.8-2.2L19 22l2.2-.8z"/>',
+};
+const obArt = (k) => `<svg viewBox="0 0 28 28" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OB_ART[k] || OB_ART.other}</svg>`;
+const obBars = (n) => `<svg viewBox="0 0 30 22" width="34" height="24" aria-hidden="true">${[0, 1, 2].map((i) => `<rect x="${i * 11}" y="${16 - i * 7}" width="8" height="${6 + i * 7}" rx="2" fill="currentColor" opacity="${i < n ? 1 : .18}"/>`).join("")}</svg>`;
+const obShops = (n) => `<svg viewBox="0 0 34 22" width="38" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">${[0, 1, 2].map((i) => `<path opacity="${i < n ? 1 : .18}" d="M${2 + i * 11} 9h9v11h-9zM${1 + i * 11} 9l2-5h7l2 5"/>`).join("")}</svg>`;
+
 function setupStep(base) {
   const wash = base.kind === "carwash", loy = base.kind === "loyalty";
   const types = wash ? [["wash", "مغسلة"], ["wash_cafe", "مغسلة وكوفي"], ["detail", "تلميع وعناية"]]
+    : loy ? [["cafe", "كوفي"], ["restaurant", "مطعم"], ["bakery", "مخبز وحلويات"], ["wash", "مغسلة"], ["juice", "عصيرات"], ["other", "غير ذلك"]]
     : [["cafe", "كوفي"], ["restaurant", "مطعم"], ["bakery", "مخبز وحلويات"], ["juice", "عصيرات"], ["truck", "فود ترك"], ["other", "غير ذلك"]];
-  const chips = (nm, list) => `<div class="opts">${list.map(([v, t], i) => `<label><input type="radio" name="${nm}" value="${v}"${i === 0 ? " checked" : ""}>${t}</label>`).join("")}</div>`;
-  const q = (t, body, hint = "") => `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:8px">${t}</legend>${body}${hint ? `<p class="hint">${hint}</p>` : ""}</fieldset>`;
-  $(".auth-form").innerHTML = `<form class="auth-card" id="f2" novalidate>
+  const unit = wash ? "سيارة" : loy ? "عميل" : "طلب";
+  const tiles = (nm, list, cls = "") => `<div class="ob-tiles ${cls}">${list.map(([v, t, art, sub], i) => `<label class="ob-tile"><input type="radio" name="${nm}" value="${v}"${i === 0 ? " checked" : ""}><span class="ob-art">${art}</span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</label>`).join("")}</div>`;
+  const q = (n, t, body) => `<fieldset class="ob-q"><legend><span class="ob-qn">${n}</span>${t}</legend>${body}</fieldset>`;
+  const cities = ["حائل", "الرياض", "جدة", "الدمام", "القصيم", "مكة", "المدينة"];
+  const sources = [["instagram", "انستقرام"], ["tiktok", "تيك توك"], ["snapchat", "سناب"], ["x", "إكس"], ["friend", "صديق أو محل"], ["visit", "زرناك"], ["google", "قوقل"], ["other", "غير ذلك"]];
+  $(".auth-form").innerHTML = `<form class="auth-card ob" id="f2" novalidate>
     <div class="setup-top"><span class="setup-n">٢ من ٢</span><div class="setup-bar"><i style="width:100%"></i></div></div>
-    <h2>نجهّز ${esc(base.name)}</h2><p class="sub">أربعة أسئلة سريعة ونرتّب لك البداية على مقاس محلك.</p>
-    ${q("وش نشاطك بالضبط؟", chips("type", loy ? [["cafe", "كوفي"], ["restaurant", "مطعم"], ["bakery", "مخبز وحلويات"], ["wash", "مغسلة"], ["other", "غير ذلك"]] : types))}
-    ${q(wash ? "كم سيارة باليوم تقريبًا؟" : loy ? "كم عميل يجيك باليوم تقريبًا؟" : "كم طلب باليوم تقريبًا؟", chips("volume", [["lt30", "أقل من ٣٠"], ["30_100", "٣٠ إلى ١٠٠"], ["gt100", "أكثر من ١٠٠"]]))}
-    ${q("كم فرع عندك؟", chips("branches", [["1", "فرع واحد"], ["2_5", "٢ إلى ٥"], ["gt5", "أكثر من ٥"]]), "لو عندك أكثر من فرع، كلّمنا ونربطها ببعض.")}
-    <div class="field"><label for="city">المدينة</label><input class="input" id="city" maxlength="30" placeholder="مثل حائل" autocomplete="address-level2"></div>
-    <div class="field"><label for="src">كيف عرفت Tonsa؟</label><select class="input" id="src">
-      <option value="">اختر</option><option value="instagram">انستقرام</option><option value="tiktok">تيك توك</option><option value="snapchat">سناب شات</option>
-      <option value="x">إكس (تويتر)</option><option value="friend">صديق أو محل ثاني</option><option value="visit">زرناك في المحل</option><option value="google">قوقل</option><option value="other">غير ذلك</option></select></div>
+    <div class="ob-ticket" aria-live="polite">
+      <span class="ob-ticket-art" id="obArt">${obArt(types[0][0])}</span>
+      <div><small>محلك على Tonsa</small><b>${esc(base.name)}</b><span id="obLine">${types[0][1]}</span></div>
+      <i class="ob-punch" aria-hidden="true"></i>
+    </div>
+    <h2>نجهّزه على مقاسك</h2><p class="sub">أربعة أسئلة، وكل شي بعدها يكون مرتّب لنوع محلك.</p>
+    ${q("١", "وش نشاطك بالضبط؟", tiles("type", types.map(([v, t]) => [v, t, obArt(v)]), "g3"))}
+    ${q("٢", `كم ${unit} يجيك باليوم تقريبًا؟`, tiles("volume", [["lt30", "أقل من ٣٠", obBars(1), "بداية هادية"], ["30_100", "٣٠ إلى ١٠٠", obBars(2), "زحمة معقولة"], ["gt100", "أكثر من ١٠٠", obBars(3), "ما توقف"]], "g3"))}
+    ${q("٣", "كم فرع عندك؟", tiles("branches", [["1", "فرع واحد", obShops(1)], ["2_5", "٢ إلى ٥", obShops(2)], ["gt5", "أكثر من ٥", obShops(3)]], "g3") + `<p class="hint">عندك أكثر من فرع؟ نربطها لك ببعض وتقارن بينها.</p>`)}
+    ${q("٤", "وين محلك، وكيف عرفتنا؟", `<div class="ob-pills" id="obCities">${cities.map((c) => `<button type="button" class="ob-pill" data-city="${c}">${c}</button>`).join("")}</div>
+      <input class="input" id="city" maxlength="30" placeholder="أو اكتب مدينتك" autocomplete="address-level2" aria-label="المدينة">
+      <p class="label" style="margin:14px 0 8px">كيف عرفت Tonsa؟</p>
+      <div class="ob-pills" role="radiogroup">${sources.map(([v, t]) => `<label class="ob-pill"><input type="radio" name="src" value="${v}">${t}</label>`).join("")}</div>`)}
     <div class="err" id="err" hidden></div>
     <button class="btn red lg block" type="submit">جهّز محلي</button>
     <button class="btn sm" type="button" id="back" style="justify-self:start">${I("chev")} رجوع</button>
   </form>`;
+  // التذكرة فوق تتغير مع اختيارك
+  const line = () => {
+    const t = $("#f2 input[name=type]:checked"), v = $("#f2 input[name=volume]:checked"), c = $("#city").value.trim();
+    const tl = types.find(([x]) => x === t?.value) || types[0];
+    $("#obArt").innerHTML = obArt(tl[0]);
+    $("#obLine").textContent = [tl[1], c, v && v.closest(".ob-tile").querySelector("b").textContent + " " + unit + " باليوم"].filter(Boolean).join(" · ");
+  };
+  $("#f2").addEventListener("change", line);
+  $("#city").addEventListener("input", () => { $$("#obCities .ob-pill").forEach((b) => b.setAttribute("aria-pressed", b.dataset.city === $("#city").value.trim())); line(); });
+  $$("#obCities .ob-pill").forEach((b) => (b.onclick = () => { $("#city").value = b.dataset.city; $("#city").dispatchEvent(new Event("input")); }));
   const err = (m) => { const e = $("#err"); e.textContent = m; e.hidden = !m; };
   $("#back").onclick = () => renderAuth("signup");
   $("#f2").onsubmit = async (ev) => {
     ev.preventDefault(); err("");
     const btn = $("#f2 button[type=submit]");
     const val = (n) => $(`#f2 input[name=${n}]:checked`)?.value ?? "";
-    const onboarding = { type: val("type"), volume: val("volume"), branches: val("branches"), city: $("#city").value.trim().slice(0, 30), source: $("#src").value };
+    const onboarding = { type: val("type"), volume: val("volume"), branches: val("branches"), city: $("#city").value.trim().slice(0, 30), source: val("src") };
     const { name, kind, phone, pin } = base;
     busy(btn, true);
     try {
@@ -397,15 +432,25 @@ function setupCard() {
   if (!st || st.hidden || !isManager()) return "";
   const items = setupItems(), done = new Set(st.done || []);
   if (items.every(([k]) => done.has(k))) return "";
-  const n = items.filter(([k]) => done.has(k)).length;
-  return `<section class="setup card" id="setup" aria-label="جهّز محلك">
-    <div class="setup-head"><h2>جهّز محلك</h2><span class="setup-n">${AR(n)} من ${AR(items.length)}</span>
-      <button class="btn icon sm ghost" id="setupX" aria-label="اقفل">${I("x")}</button></div>
-    <div class="setup-bar"><i style="width:${(n / items.length) * 100}%"></i></div>
-    <ol class="setup-list">${items.map(([k, t, d, b, href], i) => `<li class="${done.has(k) ? "done" : ""}">
+  const n = items.filter(([k]) => done.has(k)).length, left = items.length - n;
+  const lvl = n / items.length, nextK = items.find(([k]) => !done.has(k))?.[0];
+  // كوب يتعبّى مع كل خطوة (نفس فكرة تذكرة العميل)
+  const cup = `<svg class="setup-cup" viewBox="0 0 120 120" aria-hidden="true">
+    <defs><clipPath id="cupIn"><path d="M26 38h60v34a30 30 0 0 1-30 30 30 30 0 0 1-30-30z"/></clipPath></defs>
+    <rect x="20" y="${102 - 64 * lvl}" width="72" height="${64 * lvl + 2}" fill="var(--saffron)" clip-path="url(#cupIn)" class="setup-cup-fill"/>
+    <path d="M26 38h60v34a30 30 0 0 1-30 30 30 30 0 0 1-30-30z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M86 48h6a12 12 0 0 1 0 24h-7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <path d="M44 12c-4 6 4 9 0 16M60 8c-4 6 4 9 0 16M76 12c-4 6 4 9 0 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity="${n ? 1 : .25}"/>
+  </svg>`;
+  return `<section class="setup" id="setup" aria-label="جهّز محلك">
+    <div class="setup-hero">${cup}
+      <div class="grow"><p class="setup-kicker">${AR(n)} من ${AR(items.length)}</p><h2>جهّز محلك</h2>
+      <p>${left === items.length ? "ثلاث خطوات، وأول عميل يوصله تنبيه." : left === 1 ? "باقي خطوة وحدة ويصير محلك جاهز." : `باقي ${AR(left)} خطوات.`}</p></div>
+      <button class="btn icon sm ghost setup-x" id="setupX" aria-label="اقفل جهّز محلك">${I("x")}</button></div>
+    <ol class="setup-list">${items.map(([k, t, d, b, href], i) => `<li class="${done.has(k) ? "done" : k === nextK ? "next" : ""}">
       <button class="setup-check" data-k="${k}" aria-pressed="${done.has(k)}" aria-label="${done.has(k) ? "تم" : "علّمها تم"}: ${t}">${done.has(k) ? I("check") : AR(i + 1)}</button>
       <div class="grow"><b>${t}</b><p>${d}</p></div>
-      ${done.has(k) ? "" : href === "sign" ? `<button class="btn line sm" id="setupSign">${b}</button>` : `<a class="btn line sm" href="${href}"${href.startsWith("http") ? ' target="_blank" rel="noopener"' : ""} data-k="${k}">${b}</a>`}</li>`).join("")}</ol>
+      ${done.has(k) ? "" : href === "sign" ? `<button class="btn ${k === nextK ? "red" : "line"} sm" id="setupSign">${b}</button>` : `<a class="btn ${k === nextK ? "red" : "line"} sm" href="${href}"${href.startsWith("http") ? ' target="_blank" rel="noopener"' : ""} data-k="${k}">${b}</a>`}</li>`).join("")}</ol>
   </section>`;
 }
 function bindSetup() {
