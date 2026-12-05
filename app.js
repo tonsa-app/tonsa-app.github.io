@@ -205,6 +205,7 @@ function renderAuth(mode) {
   const kinds = [["cafe", "كوفي أو مطعم", "cup"], ["carwash", "مغسلة سيارات", "car"], ["loyalty", "بطاقة ولاء بس", "loyalty"]];
   const signup = `<form class="auth-card" id="f" novalidate>
     <a class="tw-brand" href="#" style="padding:0"><span class="tw-logo" aria-hidden="true"><i></i></span><span dir="ltr">Tonsa</span></a>
+    <div class="setup-top"><span class="setup-n">١ من ٢</span><div class="setup-bar"><i style="width:50%"></i></div></div>
     <h2>جرّب ١٤ يوم مجانًا</h2><p class="sub">كل مميزات الاحترافية. ما نطلب بطاقة.</p>
     <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">وش نوع محلك؟</legend>
     <div class="kinds">${kinds.map(([v, t, ic]) => `<label><input type="radio" name="kind" value="${v}"${v === wantKind ? " checked" : ""}>${I(ic)}${t}</label>`).join("")}</div></fieldset>
@@ -212,7 +213,7 @@ function renderAuth(mode) {
     <div class="field"><label for="phone">جوالك</label><input class="input" id="phone" inputmode="tel" placeholder="05xxxxxxxx" dir="ltr" style="text-align:right" maxlength="10" required><p class="hint">نتواصل معك عليه بس لو احتجت مساعدة.</p></div>
     <div class="field"><label for="pin">اختر رقم سري (٤ إلى ٦ أرقام)</label><input class="input pin-input" id="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" required></div>
     <div class="err" id="err" hidden></div>
-    <button class="btn red lg block" type="submit">ابدأ التجربة</button>
+    <button class="btn red lg block" type="submit">التالي</button>
     <p class="switch-auth">عندك حساب؟<button type="button" data-go="login">دخول</button></p>
     <a class="btn sm" href="#" style="justify-self:start">رجوع للموقع</a>
   </form>`;
@@ -236,9 +237,43 @@ function renderAuth(mode) {
     if (!name) return err("اكتب اسم المحل");
     if (!/^05\d{8}$/.test(phone)) return err("اكتب رقم جوال سعودي يبدأ بـ 05");
     if (!/^\d{4,6}$/.test(pin)) return err("الرقم السري من ٤ إلى ٦ أرقام");
+    setupStep({ name, kind, phone, pin });
+  };
+}
+
+// ===== تجهيز المحل (بعد بيانات الدخول): أسئلة سريعة تساعدنا نجهّز لك كل شي =====
+function setupStep(base) {
+  const wash = base.kind === "carwash", loy = base.kind === "loyalty";
+  const types = wash ? [["wash", "مغسلة"], ["wash_cafe", "مغسلة وكوفي"], ["detail", "تلميع وعناية"]]
+    : [["cafe", "كوفي"], ["restaurant", "مطعم"], ["bakery", "مخبز وحلويات"], ["juice", "عصيرات"], ["truck", "فود ترك"], ["other", "غير ذلك"]];
+  const chips = (nm, list) => `<div class="opts">${list.map(([v, t], i) => `<label><input type="radio" name="${nm}" value="${v}"${i === 0 ? " checked" : ""}>${t}</label>`).join("")}</div>`;
+  const q = (t, body, hint = "") => `<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:8px">${t}</legend>${body}${hint ? `<p class="hint">${hint}</p>` : ""}</fieldset>`;
+  $(".auth-form").innerHTML = `<form class="auth-card" id="f2" novalidate>
+    <div class="setup-top"><span class="setup-n">٢ من ٢</span><div class="setup-bar"><i style="width:100%"></i></div></div>
+    <h2>نجهّز ${esc(base.name)}</h2><p class="sub">أربعة أسئلة سريعة ونرتّب لك البداية على مقاس محلك.</p>
+    ${q("وش نشاطك بالضبط؟", chips("type", loy ? [["cafe", "كوفي"], ["restaurant", "مطعم"], ["bakery", "مخبز وحلويات"], ["wash", "مغسلة"], ["other", "غير ذلك"]] : types))}
+    ${q(wash ? "كم سيارة باليوم تقريبًا؟" : loy ? "كم عميل يجيك باليوم تقريبًا؟" : "كم طلب باليوم تقريبًا؟", chips("volume", [["lt30", "أقل من ٣٠"], ["30_100", "٣٠ إلى ١٠٠"], ["gt100", "أكثر من ١٠٠"]]))}
+    ${q("كم فرع عندك؟", chips("branches", [["1", "فرع واحد"], ["2_5", "٢ إلى ٥"], ["gt5", "أكثر من ٥"]]), "لو عندك أكثر من فرع، كلّمنا ونربطها ببعض.")}
+    <div class="field"><label for="city">المدينة</label><input class="input" id="city" maxlength="30" placeholder="مثل حائل" autocomplete="address-level2"></div>
+    <div class="field"><label for="src">كيف عرفت Tonsa؟</label><select class="input" id="src">
+      <option value="">اختر</option><option value="instagram">انستقرام</option><option value="tiktok">تيك توك</option><option value="snapchat">سناب شات</option>
+      <option value="x">إكس (تويتر)</option><option value="friend">صديق أو محل ثاني</option><option value="visit">زرناك في المحل</option><option value="google">قوقل</option><option value="other">غير ذلك</option></select></div>
+    <div class="err" id="err" hidden></div>
+    <button class="btn red lg block" type="submit">جهّز محلي</button>
+    <button class="btn sm" type="button" id="back" style="justify-self:start">${I("chev")} رجوع</button>
+  </form>`;
+  const err = (m) => { const e = $("#err"); e.textContent = m; e.hidden = !m; };
+  $("#back").onclick = () => renderAuth("signup");
+  $("#f2").onsubmit = async (ev) => {
+    ev.preventDefault(); err("");
+    const btn = $("#f2 button[type=submit]");
+    const val = (n) => $(`#f2 input[name=${n}]:checked`)?.value ?? "";
+    const onboarding = { type: val("type"), volume: val("volume"), branches: val("branches"), city: $("#city").value.trim().slice(0, 30), source: $("#src").value };
+    const { name, kind, phone, pin } = base;
     busy(btn, true);
     try {
-      const j = await call("signup", null, { name, kind, phone, pin }, false);
+      const j = await call("signup", null, { name, kind, phone, pin, onboarding }, false);
+      try { localStorage.setItem("tonsa.setup." + j.code, JSON.stringify({ at: Date.now(), done: [] })); } catch {}
       S.session = { code: j.code, pin }; save();
       const w = await staff("login"); S.cafe = w.cafe;
       $(".auth-form").innerHTML = `<div class="auth-card"><div class="welcome">
@@ -246,7 +281,7 @@ function renderAuth(mode) {
         <p class="hint">هذا رمز محلك. احفظه، تدخل فيه من التطبيق ومن هنا.</p>
         <div class="code" dir="ltr">${esc(j.code)}</div>
         <button class="btn line sm" id="cp" style="justify-self:center">${I("copy")} انسخ الرمز</button>
-        <button class="btn red lg block" id="go">افتح لوحة المحل</button>
+        <button class="btn red lg block" id="go">ابدأ التجهيز</button>
       </div></div>`;
       $("#cp").onclick = () => navigator.clipboard?.writeText(j.code).then(() => toast("انسخ الرمز"));
       $("#go").onclick = () => { location.hash = "#"; route(); };
@@ -336,6 +371,58 @@ const STEPS = {
   loyalty: [["loy1", "يحفظ بطاقته في جواله", "يمسح باركود محلك، وتنحفظ عنده."], ["loy2", "ختم مع كل طلب", "تختم من هنا أو من التطبيق بضغطة."], ["loy3", "يكمّل ويستلم مكافأته", "ويرجع لك عشان يجمع من جديد."]],
 };
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "صباح الخير" : h < 17 ? "يومك سعيد" : "مساء الخير"; };
+// ===== جهّز محلك: ٣ خطوات لأول يوم (تختفي لما تخلص أو تقفلها) =====
+const STORE_URL = "https://apps.apple.com/sa/app/tonsa/id6838883741?l=ar";
+function setupState() { try { return JSON.parse(localStorage.getItem("tonsa.setup." + C().code) || "null"); } catch { return null; } }
+function setupSave(st) { try { localStorage.setItem("tonsa.setup." + C().code, JSON.stringify(st)); } catch {} }
+function setupItems() {
+  if (isLoyaltyOnly()) return [
+    ["design", "صمّم بطاقتك", "ألوانك وشعارك وكم ختم للمكافأة.", "صمّم البطاقة", "#loyalty"],
+    ["poster", "اطبع ملصق الكاشير", "العميل يمسحه ويطلع له بطاقته على جواله.", "الملصق", "#loyalty"],
+    ["try", "جرّب ختم بطاقة", "امسح بطاقتك أنت وشوف الختم يوصل.", "جرّب", "#loyalty"],
+  ];
+  if (isWash()) return [
+    ["sign", "اطبع باركود المغسلة", "حطه عند المدخل، والعميل يسجّل سيارته بنفسه.", "الباركود", "sign"],
+    ["services", "حط خدماتك وأسعارك", "غسيل خارجي، داخلي، تلميع… وأسعارك.", "الخدمات", "#settings"],
+    ["try", "سجّل سيارة تجريبية", "امسح الباركود من جوالك وجرّب التنبيه.", "جرّب", "#orders"],
+  ];
+  return [
+    ["screen", "شغّل شاشة العميل", "حمّل تطبيق Tonsa على آيباد أو جوال قدام الكاشير، وادخل برمز محلك.", "حمّل التطبيق", STORE_URL],
+    ["try", "سوّ طلب تجريبي", "اكتب رقم أي طلب، وامسح الكود بجوالك، واضغط جاهز.", "جرّب", "#orders"],
+    ["design", "حط شعارك وألوانك", "عشان العميل يشوف محلك على التذكرة.", "التصميم", "#design"],
+  ];
+}
+function setupCard() {
+  const st = setupState();
+  if (!st || st.hidden || !isManager()) return "";
+  const items = setupItems(), done = new Set(st.done || []);
+  if (items.every(([k]) => done.has(k))) return "";
+  const n = items.filter(([k]) => done.has(k)).length;
+  return `<section class="setup card" id="setup" aria-label="جهّز محلك">
+    <div class="setup-head"><h2>جهّز محلك</h2><span class="setup-n">${AR(n)} من ${AR(items.length)}</span>
+      <button class="btn icon sm ghost" id="setupX" aria-label="اقفل">${I("x")}</button></div>
+    <div class="setup-bar"><i style="width:${(n / items.length) * 100}%"></i></div>
+    <ol class="setup-list">${items.map(([k, t, d, b, href], i) => `<li class="${done.has(k) ? "done" : ""}">
+      <button class="setup-check" data-k="${k}" aria-pressed="${done.has(k)}" aria-label="${done.has(k) ? "تم" : "علّمها تم"}: ${t}">${done.has(k) ? I("check") : AR(i + 1)}</button>
+      <div class="grow"><b>${t}</b><p>${d}</p></div>
+      ${done.has(k) ? "" : href === "sign" ? `<button class="btn line sm" id="setupSign">${b}</button>` : `<a class="btn line sm" href="${href}"${href.startsWith("http") ? ' target="_blank" rel="noopener"' : ""} data-k="${k}">${b}</a>`}</li>`).join("")}</ol>
+  </section>`;
+}
+function bindSetup() {
+  const box = $("#setup"); if (!box) return;
+  const st = setupState() || { done: [] };
+  const redraw = () => { box.outerHTML = setupCard() || ""; bindSetup(); };
+  $("#setupX").onclick = () => { st.hidden = true; setupSave(st); box.remove(); };
+  $$(".setup-check", box).forEach((b) => (b.onclick = () => {
+    const k = b.dataset.k, d = new Set(st.done || []);
+    d.has(k) ? d.delete(k) : d.add(k); st.done = [...d]; setupSave(st);
+    if (setupItems().every(([x]) => d.has(x))) toast("محلك جاهز 🎉");
+    redraw();
+  }));
+  $$("a[data-k]", box).forEach((a) => a.addEventListener("click", () => { const d = new Set(st.done || []); d.add(a.dataset.k); st.done = [...d]; setupSave(st); }));
+  $("#setupSign") && ($("#setupSign").onclick = () => { const d = new Set(st.done || []); d.add("sign"); st.done = [...d]; setupSave(st); showSignQR(); });
+}
+
 async function viewHome() {
   const main = $("#main"), c = C(), wash = isWash(), loyOnly = isLoyaltyOnly();
   const steps = STEPS[loyOnly ? "loyalty" : wash ? "carwash" : "cafe"];
@@ -349,6 +436,7 @@ async function viewHome() {
     isManager() && ["plan", "الباقة", pl.t + (pl.s ? " · " + pl.s : ""), "plan"],
   ].filter(Boolean);
   main.innerHTML = `<div class="mtop">${shopBadge()}</div>
+    ${setupCard()}
     <section class="hero">
       <div class="hero-txt"><p class="hero-date">${esc(today)}</p><h1>${greet()}،<br>${esc(c.name)}</h1>
         <p class="hero-sub">${loyOnly ? "عملاؤك يجمعون أختام ويرجعون لك." : wash ? "كل سيارات اليوم قدامك، والعميل يوصله تنبيه لما تجهز." : "اكتب رقم الطلب، والعميل يوصله تنبيه لما يجهز."}</p>
@@ -360,6 +448,7 @@ async function viewHome() {
       <ol class="steps">${steps.map(([k, t, d], i) => `<li class="step"><div class="step-art">${Art.scene(k)}</div><span class="step-n">${AR(i + 1)}</span><h3>${t}</h3><p>${d}</p></li>`).join("")}</ol></section>
     <section class="tiles">${tiles.map(([id, t, d, a]) => `<a class="tile" href="#${id}"><div class="tile-art">${Art.scene(a)}</div><div><b>${t}</b><span>${esc(d)}</span></div>${I("chev", "i chev")}</a>`).join("")}</section>`;
   $("#hSign") && ($("#hSign").onclick = showSignQR);
+  bindSetup();
   const kpi = (t, v, s, tone = "") => `<div class="kpi ${tone}"><small>${t}</small><b>${v}</b><span>${s}</span></div>`;
   if (loyOnly) {
     try {
