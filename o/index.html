@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0E231C">
+<meta name="theme-color" content="#1B1418">
 <meta name="apple-itunes-app" content="app-id=6838883741, app-clip-bundle-id=sa.digitalinsights.tonsa.Clip, app-clip-display=card">
 <title>تذكرة طلبك — Tonsa</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -87,12 +87,12 @@ h1{font-weight:900;line-height:1.3}.num{font-weight:900;line-height:1.2}
 .lc-wallet small{display:block;font-size:11px;opacity:.85}.lc-wallet b{font-size:17px;font-weight:600}
 .lc-wallet:focus-visible{outline:3px solid #E5303C;outline-offset:3px}
 /* الهوية: أخضر الهيل والزعفران، وأرقام بخط كوفي. لو للمحل ألوان، تاخذ مكانها */
-:root{--red:#16392E;--ground:#F6F5F0;--ink:#13201B;--muted:#66716B}
-@media (prefers-color-scheme:dark){:root{--ground:#0A1813;--paper:#11241D;--ink:#EDEBE3;--muted:#9DAAA2}}
+:root{--red:#E5303C;--ground:#F7F4F1;--ink:#1B1418;--muted:#71666A}
+@media (prefers-color-scheme:dark){:root{--ground:#120D0F;--paper:#1C1518;--ink:#EDEBE3;--muted:#A89CA0}}
 h1,h2,.num,.stub b,.disp{font-family:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif}
 .num{font-weight:800;line-height:1.35;font-size:92px}
 .stub b{font-weight:800;line-height:1.5}
-.ticket{border-radius:28px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 26px 50px -24px rgba(14,35,28,.35)}
+.ticket{border-radius:28px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 26px 50px -24px rgba(27,20,24,.35)}
 .top{background:var(--paper);position:relative}.top.has-m{padding-top:24px}.motif-x{position:absolute;inset:0;pointer-events:none}.top>div:not(.motif-x){position:relative}
 .top small{font-size:15px;letter-spacing:0}
 .rings span{border-width:1.5px;opacity:.14}
@@ -232,7 +232,7 @@ function theme(t,logo){
   if(HEX.test(t.accent||'')){ r.setProperty('--saffron',t.accent); r.setProperty('--sink',lum(t.accent)>.3?'#1F1200':'#FFFFFF'); }
   // نقش التصميم الجاهز فوق التذكرة
   const top=document.querySelector('.top'); if(top&&window.Motif){ top.querySelector('.motif-x')?.remove(); top.classList.remove('has-m'); top.style.background='';
-    if(t.motif){ const cs=getComputedStyle(document.documentElement), c={p:(cs.getPropertyValue('--red')||'#16392E').trim(),a:(cs.getPropertyValue('--saffron')||'#F5B82E').trim(),paper:(cs.getPropertyValue('--paper')||'#fff').trim()};
+    if(t.motif){ const cs=getComputedStyle(document.documentElement), c={p:(cs.getPropertyValue('--red')||'#E5303C').trim(),a:(cs.getPropertyValue('--saffron')||'#F5B82E').trim(),paper:(cs.getPropertyValue('--paper')||'#fff').trim()};
       const h=Motif.html(t.motif,c); if(h){ const d=document.createElement('div'); d.className='motif-x'; d.innerHTML=h; top.prepend(d); if(/motif-band/.test(h)) top.classList.add('has-m'); }
       const bk=Motif.back(t.motif,c); if(bk) top.style.background=bk+',var(--paper)'; } }
   if(typeof t.ready_title==='string'&&t.ready_title&&t.ready_title!=='طلبك جاهز') TXT.ready[0]=t.ready_title;

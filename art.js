@@ -1,8 +1,8 @@
 // رسومات الشرح (SVG مرسومة بالكود، بدون صور خارجية)
 // كل رسمة 240×170. الألوان من هوية Tonsa. تقدر تبدّل أي رسمة بصورة: <img src="...">
 const Art = (() => {
-  const R = "#1F4A3C", RD = "#0E231C", CO = "#C29B55", SA = "#F5B82E", INK = "#13201B", GR = "#2E8B57";
-  const bg = `<circle cx="120" cy="88" r="74" style="fill:var(--art-bg,#ECEBE3)"/>`;
+  const R = "#E5303C", RD = "#1B1418", CO = "#C29B55", SA = "#F5B82E", INK = "#1B1418", GR = "#2E8B57";
+  const bg = `<circle cx="120" cy="88" r="74" style="fill:var(--art-bg,#EFEAE6)"/>`;
   const svg = (inner, label) => `<svg class="art" viewBox="0 0 240 170" role="img" aria-label="${label}">${bg}${inner}</svg>`;
   const phone = (x, y, inner, w = 74, h = 138, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot} ${w / 2} ${h / 2})">
     <rect width="${w}" height="${h}" rx="14" fill="${INK}"/><rect x="4" y="4" width="${w - 8}" height="${h - 8}" rx="11" fill="#fff"/>
@@ -10,7 +10,7 @@ const Art = (() => {
   const qr = (x, y, s) => { let o = `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="4" fill="#fff" stroke="${INK}" stroke-width="1.5"/>`; const c = s / 7;
     const on = [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2],[4,0],[5,0],[6,0],[4,1],[6,1],[4,2],[5,2],[6,2],[0,4],[1,4],[2,4],[0,5],[2,5],[0,6],[1,6],[2,6],[4,4],[6,4],[5,5],[4,6],[6,6],[3,3],[5,3],[3,5]];
     for (const [i, j] of on) o += `<rect x="${x + i * c + .6}" y="${y + j * c + .6}" width="${c - .4}" height="${c - .4}" rx=".8" fill="${INK}"/>`; return o; };
-  const notif = (x, y, w, t, s, icon = R) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="34" rx="10" fill="#fff" stroke="#E1E2D8"/><rect x="${w - 26}" y="7" width="20" height="20" rx="6" fill="${icon}"/>
+  const notif = (x, y, w, t, s, icon = R) => `<g transform="translate(${x} ${y})"><rect width="${w}" height="34" rx="10" fill="#fff" stroke="#E8E1DD"/><rect x="${w - 26}" y="7" width="20" height="20" rx="6" fill="${icon}"/>
     <path d="M${w - 20} 20a4 4 0 0 1 8 0" stroke="#fff" stroke-width="2" fill="none"/><text x="${w - 32}" y="15" text-anchor="end" font-size="8.5" font-weight="700" fill="${INK}">${t}</text><text x="${w - 32}" y="27" text-anchor="end" font-size="7" fill="#6B6268">${s}</text></g>`;
   const spark = (x, y, s = 1, c = SA) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-8L2-2L8 0L2 2L0 8L-2 2L-8 0L-2-2Z" fill="${c}"/>`;
   const car = (x, y, c = R) => `<g transform="translate(${x} ${y})"><path d="M8 30h84a6 6 0 0 0 6-6v-6l-10-4-12-12H34L20 14 6 18v6a6 6 0 0 0 2 6z" fill="${c}"/><path d="M36 6h20v10H26zM60 6h14l10 10H60z" fill="#fff" opacity=".85"/><circle cx="26" cy="30" r="9" fill="${INK}"/><circle cx="26" cy="30" r="4" fill="#ccc"/><circle cx="76" cy="30" r="9" fill="${INK}"/><circle cx="76" cy="30" r="4" fill="#ccc"/></g>`;
@@ -24,7 +24,7 @@ const Art = (() => {
     cafe1: () => svg(`<g transform="translate(46 34) rotate(-6 74 50)"><rect width="148" height="100" rx="12" fill="${INK}"/><rect x="6" y="6" width="136" height="88" rx="8" fill="#fff"/>
       <rect x="16" y="18" width="80" height="26" rx="8" fill="#F3ECE9"/><text x="56" y="37" text-anchor="middle" font-size="18" font-weight="700" fill="${INK}">27</text>
       <rect x="102" y="18" width="30" height="26" rx="8" fill="${R}"/><text x="117" y="35" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">أضف</text>
-      <rect x="16" y="54" width="54" height="30" rx="8" fill="#fff" stroke="#E1E2D8"/><text x="43" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">24</text>
+      <rect x="16" y="54" width="54" height="30" rx="8" fill="#fff" stroke="#E8E1DD"/><text x="43" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">24</text>
       <rect x="78" y="54" width="54" height="30" rx="8" fill="#FFF4D6"/><text x="105" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="${INK}">22</text></g>${spark(40, 40)}${spark(206, 128, .7, CO)}`, "الكاشير يكتب رقم الطلب"),
     cafe2: () => svg(`<g transform="translate(30 40)"><rect width="86" height="96" rx="12" fill="${INK}"/><rect x="5" y="5" width="76" height="86" rx="8" fill="#fff"/>${qr(18, 14, 50)}<text x="43" y="82" text-anchor="middle" font-size="9" font-weight="700" fill="${R}">27</text></g>
       ${phone(132, 22, `<rect x="10" y="22" width="54" height="54" rx="6" fill="none" stroke="${R}" stroke-width="2.5" stroke-dasharray="10 34"/>${qr(19, 31, 36)}<rect x="12" y="92" width="50" height="22" rx="11" fill="${R}"/><text x="37" y="107" text-anchor="middle" font-size="8" font-weight="700" fill="#fff">فعّل التنبيه</text>`, 74, 138, 8)}
@@ -43,7 +43,7 @@ const Art = (() => {
       ${[["داخلي وخارجي", 1], ["تلميع", 0], ["تعطير", 1]].map(([t, on], i) => `<rect x="10" y="${56 + i * 20}" width="54" height="15" rx="7.5" fill="${on ? "#E3F5EA" : "#F3ECE9"}"/><text x="58" y="${66.5 + i * 20}" text-anchor="end" font-size="7" font-weight="700" fill="${on ? GR : "#6B6268"}">${t}</text>${on ? `<circle cx="18" cy="${63.5 + i * 20}" r="3.5" fill="${GR}"/>` : ""}`).join("")}
       <rect x="10" y="116" width="54" height="12" rx="6" fill="${R}"/><text x="37" y="125" text-anchor="middle" font-size="6.5" font-weight="700" fill="#fff">٥٥ ريال · أرسل</text>`)}${spark(60, 50)}${spark(186, 120, .8, CO)}`, "يسجّل لوحته ويختار خدماته"),
     wash3: () => svg(`${car(70, 104, R)}${spark(80, 96, .9)}${spark(160, 92, .7)}${spark(124, 84, .5, "#fff")}${notif(44, 34, 152, "سيارتك جاهزة 🚗✨", "تقدر تستلمها الحين", GR)}`, "يوصله: سيارتك جاهزة"),
-    wash4: () => svg(`<g transform="translate(62 34)"><rect width="116" height="100" rx="12" fill="#fff" stroke="#E1E2D8" stroke-width="2"/><rect width="116" height="24" rx="12" fill="${R}"/><rect y="12" width="116" height="12" fill="${R}"/><text x="58" y="17" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">بعد أسبوعين</text>
+    wash4: () => svg(`<g transform="translate(62 34)"><rect width="116" height="100" rx="12" fill="#fff" stroke="#E8E1DD" stroke-width="2"/><rect width="116" height="24" rx="12" fill="${R}"/><rect y="12" width="116" height="12" fill="${R}"/><text x="58" y="17" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">بعد أسبوعين</text>
       ${[...Array(14)].map((_, i) => `<circle cx="${16 + (i % 7) * 14}" cy="${40 + Math.floor(i / 7) * 16}" r="4" fill="${i === 13 ? R : "#EADFDB"}"/>`).join("")}<path d="M58 70c-8 10-10 15-10 19a10 10 0 0 0 20 0c0-4-2-9-10-19z" fill="#4BA3E3"/></g>${spark(190, 40)}`, "نذكّره يرجع يغسل"),
     // ===== الولاء =====
     loy1: () => svg(`${phone(83, 16, `<g transform="translate(8 26)"><rect width="58" height="76" rx="8" fill="${INK}"/>${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${50 - (i % 3) * 16}" cy="${24 + Math.floor(i / 3) * 18}" r="6" fill="${i < 4 ? SA : "none"}" stroke="${SA}" stroke-dasharray="${i < 4 ? "" : "2 2"}"/>`).join("")}<rect x="8" y="60" width="42" height="9" rx="4.5" fill="#fff" opacity=".2"/></g><rect x="12" y="110" width="50" height="16" rx="8" fill="${INK}"/><text x="37" y="121" text-anchor="middle" font-size="6.5" font-weight="700" fill="#fff">أضف للجوال</text>`)}${spark(60, 44)}${spark(190, 120, .8, CO)}`, "العميل يحفظ بطاقته في جواله"),

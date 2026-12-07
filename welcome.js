@@ -58,7 +58,7 @@ window.renderWelcome = (U, page = "home") => {
       <a href="#"${page === "loyalty" ? "" : ' data-go="how"'}>كيف يشتغل</a><a href="#loyalty"${page === "loyalty" ? ' aria-current="page"' : ""}>بطاقة الولاء</a><a href="#" data-go="prices">الأسعار</a><a href="#" data-go="faq">الأسئلة</a><a href="#login" class="x-mob">دخول المحلات</a>
     </nav>
     <button type="button" class="x-menu" id="twMenu" aria-expanded="false" aria-controls="twLinks" aria-label="القائمة"><span></span><span></span></button>
-    <a class="x-btn x-ghost x-hide-m" href="#login">دخول</a><a class="x-btn x-dark" href="#signup"${page === "loyalty" ? ' data-kind="loyalty"' : ""}>جرّبه ١٤ يوم</a>
+    <a class="x-btn x-ghost x-hide-m" href="#login">دخول</a><a class="x-btn x-dark" href="#signup"${page === "loyalty" ? ' data-kind="loyalty"' : ""}>جرّبه ٧ أيام مجانًا</a>
   </div></header>`;
 
   // المسرح: الكاشير يضغط «جاهز» وجوال العميل يرن
@@ -87,7 +87,7 @@ window.renderWelcome = (U, page = "home") => {
       <p class="x-kicker">بيجر وبطاقة ولاء على جوال العميل</p>
       <h1 class="x-h1">العميل يجلس،<br>وجواله <span class="x-call">يناديه</span></h1>
       <p class="x-lead">تضغط «جاهز» ويرن جوال عميلك وهو جالس، ولما يستلم ينطبع له ختم في بطاقته. بدون أجهزة تشتريها، وبدون تطبيق يحمّله العميل.</p>
-      <div class="x-row"><a class="x-btn x-saffron x-lg" href="#signup">ابدأ ١٤ يوم مجانًا</a><a class="x-btn x-line-d x-lg" href="#" data-go="how">كيف يشتغل</a></div>
+      <div class="x-row"><a class="x-btn x-saffron x-lg" href="#signup">ابدأ ٧ أيام مجانًا</a><a class="x-btn x-line-d x-lg" href="#" data-go="how">كيف يشتغل</a></div>
       <p class="x-fine">بدون بطاقة بنكية، وتلغي أي وقت.</p>
     </div>
     ${STAGE}
@@ -141,7 +141,7 @@ window.renderWelcome = (U, page = "home") => {
       <p class="x-kicker">بطاقة الولاء، اشتراك لحاله</p>
       <h1 class="x-h1">ختم مع كل طلب،<br>والعميل <span class="x-call">يرجع</span></h1>
       <p class="x-lead">بطاقة أختام بشكل محلك، يحفظها العميل في جواله بدون تطبيق. تختم له بضغطة، ولما يكمّل يستلم مكافأته ويرجع يجمع من جديد.</p>
-      <div class="x-row"><a class="x-btn x-saffron x-lg" href="#signup" data-kind="loyalty">ابدأ ١٤ يوم مجانًا</a><a class="x-btn x-line-d x-lg" href="#" data-go="prices">الأسعار</a></div>
+      <div class="x-row"><a class="x-btn x-saffron x-lg" href="#signup" data-kind="loyalty">ابدأ ٧ أيام مجانًا</a><a class="x-btn x-line-d x-lg" href="#" data-go="prices">الأسعار</a></div>
       <p class="x-fine">بدون بطاقة بنكية، وتلغي أي وقت.</p>
     </div>
     <div class="x-stage x-stage-card">${TRY}</div>
@@ -158,7 +158,7 @@ window.renderWelcome = (U, page = "home") => {
   </div></section>`;
 
   const PRICES_SEC = `<section class="x-sec" id="prices"><div class="x-wrap">
-    <div class="x-head x-head-row"><div><p class="x-kicker">الأسعار</p><h2 class="x-h2">${page === "loyalty" ? "أسعار بطاقة الولاء" : "باقة لكل محل"}</h2><p class="x-sub">لكل فرع بالشهر، والسنة بسعر ١٠ شهور. كل الباقات فيها ١٤ يوم مجانًا.</p></div>
+    <div class="x-head x-head-row"><div><p class="x-kicker">الأسعار</p><h2 class="x-h2">${page === "loyalty" ? "أسعار بطاقة الولاء" : "باقة لكل محل"}</h2><p class="x-sub">لكل فرع بالشهر، والسنة بسعر ١٠ شهور. كل الباقات فيها ٧ أيام مجانًا.</p></div>
       ${page === "loyalty" ? "" : '<div class="x-seg x-pk" role="group" aria-label="الاشتراك"><button type="button" data-pkb="both" aria-pressed="true">البيجر والولاء</button><button type="button" data-pkb="loyalty" aria-pressed="false">الولاء بس</button></div>'}</div>
     <div class="x-plans" id="plans"></div>
     <p class="x-fine x-fine-c">تدفع بتحويل بنكي، ومدى وApple Pay قريب.</p>
@@ -172,7 +172,7 @@ window.renderWelcome = (U, page = "home") => {
   const TAIL = `<section class="x-end"><div class="x-wrap x-end-in">
     <div class="x-end-rings" aria-hidden="true"><i></i><i></i><i></i><span>${MARK}</span></div>
     <h2 class="x-h1">جرّبه في محلك اليوم</h2>
-    <p class="x-lead">١٤ يوم بكل المميزات، وما نطلب بطاقة بنكية.</p>
+    <p class="x-lead">٧ أيام بكل المميزات، وما نطلب بطاقة بنكية.</p>
     <div class="x-row x-row-c"><a class="x-btn x-saffron x-lg" href="#signup"${page === "loyalty" ? ' data-kind="loyalty"' : ""}>ابدأ الحين</a><a class="x-btn x-line-d x-lg" href="${WA}" target="_blank" rel="noopener">كلّمنا واتساب</a></div>
     ${BADGE(true)}
   </div></section>

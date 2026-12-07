@@ -1,14 +1,15 @@
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0E231C">
+<meta name="theme-color" content="#1B1418">
 <title>شاشة Tonsa</title>
 <link rel="icon" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/motifs.js"></script>
 <style>
-:root{--p:#1F4A3C;--a:#F5B82E;--bg:#0E231C;--ink:#fff;--soft:rgba(255,255,255,.08);--mute:rgba(255,255,255,.55)}
+:root{--p:#E5303C;--a:#F5B82E;--bg:#1B1418;--ink:#fff;--soft:rgba(255,255,255,.08);--mute:rgba(255,255,255,.55)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
 body{background:radial-gradient(90vw 70vh at 85% -10%,color-mix(in srgb,var(--p) 55%,transparent),transparent 65%),var(--bg);color:var(--ink);font:500 2vmin/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;cursor:none}
 .num{font-family:'Noto Kufi Arabic',sans-serif;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
@@ -78,6 +79,10 @@ function theme(j){
   if(/^#[0-9a-f]{6}$/i.test(t.primary||"")) r.setProperty("--p",t.primary);
   if(/^#[0-9a-f]{6}$/i.test(t.accent||"")) r.setProperty("--a",t.accent);
   if(/^#[0-9a-f]{6}$/i.test(t.background||"")&&t.style!=="light") r.setProperty("--bg",t.background);
+  // نقش التصميم الجاهز: شريط فوق الشاشة
+  if(window.Motif){ let band=document.getElementById("mband"); const h=t.motif?Motif.html(t.motif,{p:t.primary||"#E5303C",a:t.accent||"#F5B82E",paper:"#ffffff"}):"";
+    if(h){ if(!band){ band=document.createElement("div"); band.id="mband"; band.style.cssText="position:fixed;inset:0 0 auto;height:34px;z-index:3;pointer-events:none"; document.body.prepend(band); } if(band.dataset.k!==t.motif){ band.dataset.k=t.motif; band.innerHTML=h; } document.querySelector("header").style.top="30px"; }
+    else if(band){ band.remove(); document.querySelector("header").style.top="0"; } }
   $("#shop").textContent=j.cafe||"Tonsa";
   const lg=$("#logo"), src=j.logo||t.logo;
   if(src&&!lg.querySelector("img")){ lg.textContent=""; const im=new Image(); im.src=src; im.alt=""; lg.appendChild(im); }

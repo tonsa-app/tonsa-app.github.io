@@ -1175,20 +1175,19 @@ body:has(.dz) #tbot{display:none}
 @media (max-width:1100px){.studio-page .studio{min-height:0;padding:60px 12px 62px}.studio-page .studio .phone-prev{zoom:.58}.studio-page .studio .lc-host{zoom:.8}.studio-page .lock-prev{zoom:.7}.studio-page .poster-prev{zoom:.85}}
 
 /* =====================================================================
-   الهوية (٢٠٢٧): «النداء». ألوان القهوة السعودية — أخضر الهيل الغامق، ذهبي القهوة، الزعفران.
-   الأخضر الغامق للعلامة والأزرار، الزعفران للحظة «جاهز»، والأحمر للنداء والتنبيهات بس.
+   الهوية (٢٠٢٧): «النداء». ألوان الشعار: أحمر Tonsa للعلامة والأزرار، حبر غامق للأسطح، والزعفران للحظة «جاهز».
    ===================================================================== */
 :root{
-  --red:#16392E;--red-2:#0E231C;--brand:#16392E;--signal:#E5303C;--gold:#C29B55;--gold-l:#E4CF9E;
+  --red:#E5303C;--red-2:#C51F2B;--brand:#E5303C;--signal:#E5303C;--gold:#C29B55;--gold-l:#E4CF9E;
   --coral:#E0703A;--saffron:#F5B82E;--saffron-ink:#2B1A00;--green:#2E8B57;--blue:#3E6FD8;
-  --canvas:#F6F5F0;--card:#FFFFFF;--field:#EFEEE7;--ink:#13201B;--muted:#66716B;--line:#E1E2D8;--soft:#ECEBE3;
-  --on-brand:#FFFFFF;--band:#0E231C;--kufi:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --canvas:#F7F4F1;--card:#FFFFFF;--field:#F1ECE8;--ink:#1B1418;--muted:#71666A;--line:#E8E1DD;--soft:#EFEAE6;
+  --on-brand:#FFFFFF;--band:#1B1418;--kufi:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
   --display:"Noto Kufi Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;
-  --shadow:0 1px 2px rgba(14,35,28,.05),0 10px 28px -16px rgba(14,35,28,.25);
+  --shadow:0 1px 2px rgba(27,20,24,.05),0 10px 28px -16px rgba(27,20,24,.25);
 }
 @media (prefers-color-scheme:dark){:root{
-  --red:#E4CF9E;--red-2:#F1E2BB;--brand:#E4CF9E;--on-brand:#0E231C;
-  --canvas:#0A1813;--card:#11241D;--field:#183129;--ink:#EDEBE3;--muted:#9DAAA2;--line:#22392F;--soft:#183129;--band:#06110D;
+  --red:#F0444F;--red-2:#FF6871;--brand:#F0444F;--on-brand:#FFFFFF;
+  --canvas:#120D0F;--card:#1C1518;--field:#271E22;--ink:#EDEBE3;--muted:#A89CA0;--line:#35292E;--soft:#271E22;--band:#0B0708;
   --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -16px rgba(0,0,0,.8);
 }}
 .btn{border-radius:14px}
@@ -1197,14 +1196,14 @@ body:has(.dz) #tbot{display:none}
 .top h1,.hero h1,.auth-card h2{font-family:var(--kufi);font-weight:800;line-height:1.4}
 .card h2{font-weight:700}
 /* العلامة: نقطة النداء ودائرتين */
-.tw-logo{background:#0E231C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E5303C'/%3E%3Cpath d='M8.2 8.2a11 11 0 0 0 0 15.6M23.8 8.2a11 11 0 0 1 0 15.6' fill='none' stroke='%23EDEBE3' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M3.6 3.6a17.5 17.5 0 0 0 0 24.8M28.4 3.6a17.5 17.5 0 0 1 0 24.8' fill='none' stroke='%23EDEBE3' stroke-opacity='.45' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/70% no-repeat!important;border-radius:11px!important;box-shadow:inset 0 0 0 1px rgba(237,235,227,.12)}
+.tw-logo{background:#1B1418 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%23E5303C'/%3E%3Cpath d='M8.2 8.2a11 11 0 0 0 0 15.6M23.8 8.2a11 11 0 0 1 0 15.6' fill='none' stroke='%23EDEBE3' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M3.6 3.6a17.5 17.5 0 0 0 0 24.8M28.4 3.6a17.5 17.5 0 0 1 0 24.8' fill='none' stroke='%23EDEBE3' stroke-opacity='.45' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/70% no-repeat!important;border-radius:11px!important;box-shadow:inset 0 0 0 1px rgba(237,235,227,.12)}
 .tw-logo i{display:none!important}
 /* الشريط الجانبي */
-.side{background:radial-gradient(320px 260px at 100% 0%,rgba(194,155,85,.16),transparent 70%),#0E231C!important}
-@media (prefers-color-scheme:dark){.side{background:#06110D!important}}
+.side{background:radial-gradient(320px 260px at 100% 0%,rgba(194,155,85,.16),transparent 70%),#1B1418!important}
+@media (prefers-color-scheme:dark){.side{background:#0B0708!important}}
 .side .brand{font-family:"IBM Plex Sans Arabic";font-weight:800}
 .side .shop{background:rgba(237,235,227,.06)}
-.side .shop .logo{background:var(--gold-l);color:#0E231C}
+.side .shop .logo{background:var(--gold-l);color:#1B1418}
 .side .nav a{color:rgba(237,235,227,.66)}
 .side .nav a:hover{background:rgba(237,235,227,.06);color:#fff}
 .side .nav a[aria-current=page]{background:rgba(237,235,227,.1)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--saffron)!important}
@@ -1213,7 +1212,7 @@ body:has(.dz) #tbot{display:none}
 .tabbar a[aria-current=page],.tabbar button[aria-current=page]{color:var(--ink)}
 .tabbar a[aria-current=page] svg,.tabbar button[aria-current=page] svg{color:var(--brand)}
 /* بطاقة الترحيب في الرئيسية */
-.hero{background:radial-gradient(520px 340px at 88% -30%,rgba(194,155,85,.32),transparent 62%),radial-gradient(380px 300px at 0% 130%,rgba(229,48,60,.16),transparent 60%),#0E231C!important;box-shadow:0 26px 60px -30px rgba(14,35,28,.7)!important;color:#EDEBE3}
+.hero{background:radial-gradient(520px 340px at 88% -30%,rgba(194,155,85,.32),transparent 62%),radial-gradient(380px 300px at 0% 130%,rgba(229,48,60,.16),transparent 60%),#1B1418!important;box-shadow:0 26px 60px -30px rgba(27,20,24,.7)!important;color:#EDEBE3}
 .hero::after{border-color:rgba(237,235,227,.06)!important;border-width:1.5px!important;width:420px!important;height:420px!important;inset:auto -120px -200px auto!important}
 .hero::before{content:"";position:absolute;inset:auto -40px -100px auto;width:260px;height:260px;border-radius:50%;border:1.5px solid rgba(237,235,227,.08);pointer-events:none}
 .hero h1{color:#fff}
@@ -1221,7 +1220,7 @@ body:has(.dz) #tbot{display:none}
 .ring-bg{stroke:rgba(237,235,227,.1)}
 /* الدخول والتسجيل */
 .auth{background:radial-gradient(60% 50% at 50% 0%,rgba(194,155,85,.14),transparent 70%),var(--canvas)!important}
-.auth-card{outline:0!important;border-radius:30px!important;box-shadow:0 1px 0 var(--line),0 40px 80px -40px rgba(14,35,28,.45)!important}
+.auth-card{outline:0!important;border-radius:30px!important;box-shadow:0 1px 0 var(--line),0 40px 80px -40px rgba(27,20,24,.45)!important}
 .auth-card h2{font-size:30px!important}
 .kinds label:has(input:checked){border-color:var(--brand)!important}
 .kinds svg{color:var(--brand)!important}
@@ -1229,3 +1228,35 @@ body:has(.dz) #tbot{display:none}
 .ob-bar i,.bar i{background:var(--brand)}
 /* التذاكر وأرقام الطلبات بخط الكوفي */
 .tk-no,.ticket .no,.qr-ticket .no,.kpi b,.hero-stat b{font-family:var(--kufi)}
+
+/* ===== تذكرة العميل المصغرة (نفس شكل صفحة العميل) ===== */
+.tkm{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:#1B1418}
+.tkm-shop{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px}
+.tkm-shop i{width:20px;height:20px;border-radius:6px;background:var(--p);color:#fff;display:grid;place-items:center;font-style:normal;font-size:11px;overflow:hidden}.tkm-shop img{width:100%;height:100%;object-fit:cover}
+.tkm-t{width:100%;border-radius:20px;overflow:hidden;box-shadow:0 16px 30px -18px rgba(27,20,24,.45);
+  -webkit-mask:radial-gradient(circle 10px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 10px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 10px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat}
+.tkm-top{position:relative;background:#fff;aspect-ratio:1.55;display:grid;place-content:center;text-align:center;border-bottom:2px dashed rgba(19,32,27,.18)}
+.tkm-top.has-m{padding-top:16px}
+.tkm-top small{position:relative;color:#71666A;font-weight:600;font-size:12px}
+.tkm-top b{position:relative;font:800 64px/1.3 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;color:var(--p)}
+.tkm-stub{background:var(--p);color:#fff;text-align:center;padding:14px 10px;display:grid;gap:2px}
+.tkm-stub.r{background:var(--a);color:var(--sink)}
+.tkm-stub b{font:800 17px/1.5 "Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif}.tkm-stub span{font-size:11.5px;opacity:.85}
+.tkm-track{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.tkm-track i{height:4px;border-radius:2px;background:var(--a)}.tkm-track i.off{background:rgba(19,32,27,.12)}
+.tkm-screen{background:#F7F4F1!important;color:#1B1418!important;padding:44px 14px 14px!important;place-items:start center!important}
+.studio .tkm-screen{padding-top:56px!important}
+/* معرض التصاميم الجاهزة */
+.kt-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important}
+.kt{background:var(--field)!important}
+.kt-art{position:relative;height:auto!important;padding:18px 18px 34px;background:radial-gradient(90% 70% at 70% 0%,color-mix(in srgb,var(--p) 22%,transparent),transparent 70%),#EAE9E1!important;display:block;overflow:hidden}
+.kt-art .kt-tk{width:68%;margin-inline-start:0;transform:rotate(-2deg);transform-origin:top center}
+.kt-art .kt-tk .tkm-top b{font-size:44px}.kt-art .kt-tk .tkm-stub{padding:9px 6px}.kt-art .kt-tk .tkm-stub b{font-size:13px}.kt-art .kt-tk .tkm-stub span,.kt-art .kt-tk .tkm-track{display:none}
+.kt-art .kt-tk .tkm-shop{font-size:11px}
+.kt-art .kt-card{position:absolute;bottom:14px;inset-inline-end:12px;width:46%;aspect-ratio:1.6;border-radius:12px;padding:8px;transform:rotate(6deg);box-shadow:0 14px 24px -10px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:space-between}
+.kt-ch{display:flex;align-items:center;gap:5px;font-size:9px}.kt-ch span{width:15px;height:15px;border-radius:4px;display:grid;place-items:center;font-size:8px;font-weight:700}
+.kt-st{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.kt-st i{aspect-ratio:1;border-radius:50%}
+.kt-meta b{font-family:var(--kufi)!important;font-weight:800!important}
+@media (prefers-color-scheme:dark){.kt-art{background:#2A1F23!important}}
+.tkm-screen .tkm-top{aspect-ratio:1.75}.tkm-screen .tkm-top b{font-size:54px}.tkm-screen .tkm-stub{padding:10px}.tkm-screen .tkm-stub b{font-size:15px}
+.tkm-top.has-m{padding-top:30px}.kt-art .kt-tk .tkm-top.has-m{padding-top:30px}

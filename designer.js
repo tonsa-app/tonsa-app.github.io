@@ -31,6 +31,11 @@
     [["تركوازي", "فيروزي"], "#1BB6B0"], [["سماوي", "لبني"], "#4BA3E3"], [["كحلي"], "#14213D"], [["ازرق", "أزرق", "زرقا"], "#2F5BEA"], [["بنفسجي", "موف"], "#7C4DFF"],
     [["ليلكي", "لافندر"], "#B79CED"], [["اسود", "أسود", "سودا"], "#0E0E10"], [["رمادي", "رصاصي"], "#8A8F98"], [["فضي"], "#C0C6CF"], [["ابيض", "أبيض", "بيضا"], "#FFFFFF"],
   ].map(([w, c]) => [w.map(norm), c]);
+  // اسم اللون الأقرب (للتسمية: «فخم بالبني»)
+  const colorWord = (hx) => { if (!hx) return ""; let best = null, d = 1e9; const [r, g, b] = hex2rgb(hx);
+    for (const [ws, c] of COLORS) { const [r2, g2, b2] = hex2rgb(c), dd = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2; if (dd < d) { d = dd; best = ws[0]; } }
+    const map = { "قهوه": "البني", "احمر": "الأحمر", "اسود": "الأسود", "ابيض": "الأبيض", "اخضر": "الأخضر", "ازرق": "الأزرق", "اصفر": "الأصفر" };
+    return best ? "ب" + (map[best] || "ال" + best) : ""; };
   const findColor = (seg) => { for (const [ws, c] of COLORS) if (ws.some((w) => seg.includes(w))) return c; const m = seg.match(/#[0-9a-f]{6}/i); return m ? m[0].toUpperCase() : null; };
 
   // ===== أنواع المحلات =====
@@ -64,12 +69,12 @@
 
   // ===== الأمزجة =====
   const MOODS = {
-    lux: { t: "فخم", w: ["فخم", "راقي", "فاخر", "كلاس", "luxury", "ملكي"], names: ["ليل {c}", "عود وذهب", "مخمل", "سهرة {c}", "حمصة داكنة"] },
-    calm: { t: "هادي", w: ["هادي", "ناعم", "بسيط", "مينيمال", "فاتح", "ابيض", "صافي", "minimal"], names: ["رغوة الحليب", "صباح {c}", "قطن", "ضباب خفيف", "ورق أبيض"] },
-    bold: { t: "جريء", w: ["جريء", "حيوي", "قوي", "يلفت", "صارخ", "مجنون", "bold"], names: ["نار الحطب", "شارع {c}", "صوت عالي", "ضربة", "جمرة"] },
-    neon: { t: "نيون", w: ["نيون", "ليلي", "سهر", "neon", "مضيء", "سايبر"], names: ["نيون {c}", "منتصف الليل", "أضواء المدينة", "كهرباء"] },
-    warm: { t: "دافي", w: ["دافي", "دافئ", "حنون", "شتوي", "مريح", "warm"], names: ["زعفران", "سكر بني", "غروب {c}", "جمر", "حطب"] },
-    fresh: { t: "منعش", w: ["منعش", "بارد", "صيفي", "طبيعي", "fresh", "خفيف"], names: ["نعناع بارد", "ليمون", "نسمة {c}", "حديقة", "رذاذ"] },
+    lux: { t: "فخم", w: ["فخم", "راقي", "فاخر", "كلاس", "luxury", "ملكي"], names: ["فخم"] },
+    calm: { t: "هادي", w: ["هادي", "ناعم", "بسيط", "مينيمال", "فاتح", "ابيض", "صافي", "minimal"], names: ["هادي"] },
+    bold: { t: "جريء", w: ["جريء", "حيوي", "قوي", "يلفت", "صارخ", "مجنون", "bold"], names: ["جريء"] },
+    neon: { t: "نيون", w: ["نيون", "ليلي", "سهر", "neon", "مضيء", "سايبر"], names: ["نيون"] },
+    warm: { t: "دافي", w: ["دافي", "دافئ", "حنون", "شتوي", "مريح", "warm"], names: ["دافي"] },
+    fresh: { t: "منعش", w: ["منعش", "بارد", "صيفي", "طبيعي", "fresh", "خفيف"], names: ["منعش"] },
   };
   const SEASONS = {
     ramadan: { w: ["رمضان", "رمضاني", "فانوس"], t: "رمضاني",
@@ -223,7 +228,7 @@
       const sat = shop ? shop.s : 70;
       const order = forMood ? [forMood, ...Object.keys(MOODS).filter((m) => m !== forMood)] : Object.keys(MOODS).sort(() => rnd() - .5);
       concepts = [];
-      if (forSeason) { const S0 = SEASONS[forSeason]; concepts.push({ name: `${S0.t} ${o.shop.name}`, mood: S0.t, patch: { ...(isCard ? S0.card : S0.pager) } }); }
+      if (forSeason) { const S0 = SEASONS[forSeason]; concepts.push({ name: S0.t, mood: "موسمي", patch: { ...(isCard ? S0.card : S0.pager) } }); }
       for (const m of order) {
         if (concepts.length >= 3) break;
         const jitter = concepts.length ? (rnd() - .5) * 40 : 0;
@@ -231,7 +236,7 @@
         if (!isCard && shop) Object.assign(patch, m === "lux" ? TONES.lux : shop.copy, { sound: m === "neon" ? "digital" : shop.sound });
         if (isCard && shop) patch.icon = shop.icon;
         if (!isCard) Object.assign(patch, fixPager({ ...st(), ...patch }).patch || {});
-        concepts.push({ name: pick(MOODS[m].names).replace("{c}", city), mood: MOODS[m].t, patch });
+        concepts.push({ name: `${MOODS[m].t} ${colorWord(isCard ? patch.color : patch.primary)}`.trim(), mood: SHOPS[shopKey]?.t || "", patch });
       }
       return concepts;
     }

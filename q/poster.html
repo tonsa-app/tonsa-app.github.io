@@ -6,8 +6,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@700;800&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="/motifs.js"></script>
 <style>
-:root{--p:#16392E;--a:#F5B82E;--ink:#13201B}
+:root{--p:#E5303C;--a:#F5B82E;--ink:#1B1418}
 *{box-sizing:border-box}
 body{margin:0;background:#EDE7E4;font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px 14px 40px}
 .bar{display:flex;gap:10px}
@@ -56,5 +57,6 @@ fetch(`${SB}/rest/v1/rpc/get_shop`,{method:"POST",headers:{"Content-Type":"appli
   if(!j) return; $("shop").textContent=j.name; document.title="لوحة الكاشير — "+j.name;
   const t=j.theme||{}; if(/^#[0-9a-f]{6}$/i.test(t.primary||"")) document.documentElement.style.setProperty("--p",t.primary); if(/^#[0-9a-f]{6}$/i.test(t.accent||"")) document.documentElement.style.setProperty("--a",t.accent);
   if(j.logo){ const im=new Image(); im.src=j.logo; im.alt=""; $("logo").textContent=""; $("logo").appendChild(im); } else $("logo").textContent=j.name.trim().charAt(0);
+  if(window.Motif&&t.motif){ const h=Motif.html(t.motif,{p:t.primary||"#E5303C",a:t.accent||"#F5B82E",paper:"#ffffff"}); if(h){ const d=document.createElement("div"); d.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:2"; d.innerHTML=h; document.querySelector(".sheet").prepend(d); } }
 }).catch(()=>{});
 </script></body></html>

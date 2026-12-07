@@ -204,7 +204,7 @@ function renderAuth(mode) {
     <div class="field"><label for="pin">الرقم السري</label><input class="input pin-input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></div>
     <div class="err" id="err" hidden></div>
     <button class="btn red lg block" type="submit">دخول</button>
-    <p class="switch-auth">ما عندك حساب؟<button type="button" data-go="signup">جرّبه مجانًا ١٤ يوم</button></p>
+    <p class="switch-auth">ما عندك حساب؟<button type="button" data-go="signup">جرّبه مجانًا ٧ أيام</button></p>
     <a class="btn sm" href="#" style="justify-self:start">رجوع للموقع</a>
   </form>`;
   let wantKind = "cafe"; try { wantKind = sessionStorage.getItem("tonsa.kind") || "cafe"; } catch {}
@@ -212,7 +212,7 @@ function renderAuth(mode) {
   const signup = `<form class="auth-card" id="f" novalidate>
     <a class="tw-brand" href="#" style="padding:0"><span class="tw-logo" aria-hidden="true"><i></i></span><span dir="ltr">Tonsa</span></a>
     <div class="setup-top"><span class="setup-n">١ من ٢</span><div class="setup-bar"><i style="width:50%"></i></div></div>
-    <h2>جرّب ١٤ يوم مجانًا</h2><p class="sub">كل مميزات الاحترافية. ما نطلب بطاقة.</p>
+    <h2>جرّب ٧ أيام مجانًا</h2><p class="sub">كل مميزات الاحترافية. ما نطلب بطاقة.</p>
     <fieldset class="field" style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:6px">وش نوع محلك؟</legend>
     <div class="kinds">${kinds.map(([v, t, ic]) => `<label><input type="radio" name="kind" value="${v}"${v === wantKind ? " checked" : ""}>${I(ic)}${t}</label>`).join("")}</div></fieldset>
     <div class="field"><label for="name">اسم المحل</label><input class="input" id="name" maxlength="40" required autofocus></div>
@@ -866,7 +866,7 @@ async function viewReports(days = isPro() ? 14 : 1) {
     isPro() ? `<div class="seg" role="group" aria-label="المدة">${[[1, "اليوم"], [7, "أسبوع"], [14, "١٤ يوم"], [30, "شهر"]].map(([d, t]) => `<button type="button" data-d="${d}" aria-pressed="${d === days}">${t}</button>`).join("")}</div>` : "") + '<div class="spin"></div>';
   $$("[data-d]").forEach((b) => (b.onclick = () => viewReports(+b.dataset.d)));
   let orders;
-  try { orders = (await staff("stats", { days: Math.min(30, Math.max(days * 2, 14)) })).orders; } catch (e) { $(".spin").outerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  try { orders = (await staff("stats", { days: Math.min(30, Math.max(days * 2, 14)) })).orders || []; } catch (e) { $(".spin").outerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   const now = Date.now(), dayMs = 864e5;
   const start = days === 1 ? new Date().setHours(0, 0, 0, 0) : now - days * dayMs;
   const prevStart = start - (days === 1 ? dayMs : days * dayMs);
@@ -947,7 +947,7 @@ async function viewReports(days = isPro() ? 14 : 1) {
 
 // ===== التصميم (شاشة العميل) =====
 const PRESETS = [
-  ["tonsa", "🔔", "Tonsa", "#F03842", "#FABD33", "#12050A", "glow", "spotlight"], ["coffee", "☕", "كوفي", "#B5763C", "#F2D3A2", "#140C07", "glow", "ticket"],
+  ["tonsa", "🔔", "Tonsa", "#E5303C", "#F5B82E", "#1B1418", "glow", "spotlight"], ["coffee", "☕", "كوفي", "#B5763C", "#F2D3A2", "#140C07", "glow", "ticket"],
   ["specialty", "🫘", "مختصة", "#3B2A20", "#D9A066", "#FFFFFF", "light", "minimal"], ["burger", "🍔", "برقر", "#E8541E", "#FFC93C", "#1A0D05", "solid", "split"],
   ["pizza", "🍕", "بيتزا", "#D7263D", "#F4D35E", "#0F0A0A", "glow", "ticket"], ["shawarma", "🌯", "شاورما", "#F2A900", "#FF5A36", "#120C02", "glow", "neon"],
   ["sweets", "🧁", "حلويات", "#E85D8A", "#FFD1DF", "#FFFFFF", "light", "ticket"], ["juice", "🍹", "عصير", "#FF7A1A", "#9BE15D", "#FFFFFF", "solid", "minimal"],
@@ -986,7 +986,7 @@ function pagerScreen(T, name) {
     <div class="t" style="margin-top:16px;color:${T.accent}">${esc(T.ready_title || "طلبك جاهز!")}</div><div class="s">${esc(T.ready_subtitle || "تفضّل استلمه من الكاونتر")}</div></div></div>`;
 }
 const OUT = {
-  pager: (T, L, n) => `<div class="phone-prev"><span class="st-island" style="--a:${T.accent}"><i></i><b>${AR(27)}</b><em>${esc((T.ready_title || "جاهز").slice(0, 12))}</em></span>${pagerScreen(T, n)}</div>`,
+  pager: (T, L, n) => `<div class="phone-prev"><span class="st-island" style="--a:${T.accent}"><i></i><b>${AR(27)}</b><em>${esc((T.ready_title || "جاهز").slice(0, 12))}</em></span><div class="screen-prev tkm-screen">${ticketMock(T, n, S.dReady !== false)}</div></div>`,
   card: (T, L) => loyPreview(L),
   tv: (T, L, n) => { const dark = T.style === "light" ? T.primary : T.background; return `<div class="tv-prev" style="--p:${T.primary};--a:${T.accent};--b:${dark}"><div class="tv-h"><span class="tv-lg">${T.logo ? `<img src="${esc(T.logo)}" alt="">` : esc(n.charAt(0))}</span><b>${esc(n)}</b><time>${AR("9:41")}</time></div>
     <div class="tv-body"><div class="tv-hero"><small>جاهز الحين</small>${AR(27)}</div><div class="tv-tiles">${[26, 24, 22].map((x) => `<span>${AR(x)}</span>`).join("")}</div><div class="tv-prep"><small>نحضّره</small>${[28, 29, 30, 31].map((x) => `<span>${AR(x)}</span>`).join("")}</div></div>
@@ -1000,19 +1000,32 @@ const OUT = {
 };
 const OUT_TABS = [["pager", "البيجر", "phone"], ["card", "البطاقة", "loyalty"], ["tv", "شاشة الانتظار", "tv"], ["poster", "اللوحة المطبوعة", "print"], ["notif", "التنبيه", "bell"]];
 
+// تذكرة العميل مصغرة: نفس اللي يشوفه العميل في جواله (الرقم والشريط باللون الأساسي، ولحظة «جاهز» بالثاني)
+const lumOf = (h) => { const c = [1, 3, 5].map((i) => parseInt(String(h).substr(i, 2), 16) / 255).map((x) => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+function ticketMock(T, name, ready = true, cls = "") {
+  const p = T.primary || "#E5303C", a = T.accent || "#F5B82E", sink = lumOf(a) > .3 ? "#1F1200" : "#FFFFFF";
+  const c = { p, a, paper: "#FFFFFF" }, mo = T.motif || "";
+  const back = window.Motif?.back(mo, c) || "";
+  return `<div class="tkm ${cls}" style="--p:${p};--a:${a};--sink:${sink}">
+    <div class="tkm-shop"><i>${T.logo ? `<img src="${esc(T.logo)}" alt="">` : esc((name || "T").trim().charAt(0))}</i>${esc(name)}</div>
+    <div class="tkm-t"><div class="tkm-top${window.Motif?.html(mo, c) ? " has-m" : ""}" style="${back ? `background:${back},#fff` : ""}">${window.Motif?.html(mo, c) || ""}<small>${esc(T.headline || "رقم طلبك")}</small><b>${AR(27)}</b></div>
+    <div class="tkm-stub${ready ? " r" : ""}"><b>${esc(ready ? (T.ready_title || "طلبك جاهز") : (T.waiting_title || "نحضّر طلبك"))}</b><span>${esc(ready ? (T.ready_subtitle || "تفضّل استلمه من الكاونتر") : "بنرسل لك تنبيه أول ما يجهز")}</span></div></div>
+    <div class="tkm-track"><i></i><i></i><i${ready ? "" : ' class="off"'}></i><i class="off"></i></div>
+  </div>`;
+}
 function kitArt(k) {
-  const fx = window.TonsaDesigner?.fixPager?.(k.T); const T = { ...k.T, ...(fx?.patch || {}) };
-  const light = T.style === "light", bg = T.style === "glow" ? `radial-gradient(120% 80% at 50% 0%,${T.primary},${T.background} 72%)` : T.style === "solid" ? T.primary : T.background;
-  return `<div class="kt-art" style="--p:${T.primary};--a:${T.accent};--b:${light ? T.primary : T.background}">
-    <div class="kt-phone" style="background:${bg};color:${light ? "#1B1418" : "#fff"}"><small>${esc(T.headline)}</small><b style="color:${light ? T.primary : T.layout === "neon" ? T.accent : "inherit"};${T.layout === "neon" ? `text-shadow:0 0 12px ${T.accent}` : ""}">${AR(27)}</b><em style="color:${T.accent}">${esc(T.ready_title)}</em></div>
-    <div class="kt-card" style="background:${k.L.color};color:${k.L.accent}"><span>${esc(C().name)}</span><div>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<i style="${i < 5 ? `background:${k.L.accent}` : `border:1.5px dashed ${k.L.accent}`}"></i>`).join("")}</div></div></div>`;
+  const L = k.L;
+  return `<div class="kt-art" style="--p:${k.T.primary};--a:${k.T.accent}">
+    ${ticketMock(k.T, C().name, true, "kt-tk")}
+    <div class="kt-card" style="background:${L.color};color:${L.accent}"><div class="kt-ch"><span style="background:${L.accent};color:${L.color}">${esc(C().name.trim().charAt(0))}</span><b>${esc(C().name)}</b></div><div class="kt-st">${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<i style="${i < 5 ? `background:${L.accent}` : `box-shadow:inset 0 0 0 1.5px ${L.accent}`}"></i>`).join("")}</div></div>
+  </div>`;
 }
 
 function viewDesign(mode = S.dMode || "ai") {
   S.dMode = mode; loyCSS();
   const main = $("#main"), lo = isLoyaltyOnly();
   const canTheme = isPro() && !lo, hasLoy = !!C().loyalty_plan?.active;
-  if (!S.dT || S.dT._code !== C().code) S.dT = { primary: "#F03842", accent: "#FABD33", background: "#12050A", style: "glow", layout: "spotlight", sound: "tonsa", show_ready: true, ...(C().theme || {}), _code: C().code, _name: C().name };
+  if (!S.dT || S.dT._code !== C().code) S.dT = { primary: "#E5303C", accent: "#F5B82E", background: "#1B1418", style: "glow", layout: "spotlight", sound: "tonsa", show_ready: true, ...(C().theme || {}), _code: C().code, _name: C().name };
   if (!S.dL || S.dL._code !== C().code) S.dL = { on: false, goal: 10, bonus: 0, reward_ar: "", color: "#121715", icon: isWash() ? "car" : "cup", layout: "rows", corners: "round", last: "gift", ...(C().loyalty || {}), _code: C().code };
   const T = S.dT, L = S.dL;
   const tabs = OUT_TABS.filter(([k]) => lo ? ["card", "poster"].includes(k) : k !== "card" || hasLoy);
@@ -1033,7 +1046,8 @@ function viewDesign(mode = S.dMode || "ai") {
         <div class="field"><label for="nm">اسم المحل</label><input class="input" id="nm" maxlength="40" value="${esc(T._name)}" ${!canTheme ? "disabled" : ""}></div>
         <div class="colors">${[["primary", "الأساسي"], ["accent", "الثانوي"], ["background", "الخلفية"]].map(([k, t]) => `<label><input type="color" data-c="${k}" value="${T[k]}" ${!canTheme ? "disabled" : ""}> ${t}</label>`).join("")}</div>
         <div class="field"><span class="label">الأسلوب</span>${seg("style", [["glow", "توهج"], ["solid", "لون سادة"], ["light", "فاتح"]])}</div>
-        <div class="field"><span class="label">الترتيب</span>${seg("layout", [["spotlight", "كلاسيك"], ["ticket", "تذكرة"], ["split", "نصّين"], ["minimal", "بسيط"], ["neon", "نيون"]])}</div>
+        <div class="field"><span class="label">النقش على التذكرة</span>${seg("motif", [["", "بدون"], ["classic", "إطار"], ["najdi", "نجدي"], ["hijazi", "حجازي"], ["sadu", "سدو"], ["retro", "ريترو"], ["modern", "دائرة"], ["soft", "مموّج"], ["ramadan", "نجوم"], ["national", "وطني"]])}</div>
+        <div class="field"><span class="label">الترتيب (التطبيق والتلفزيون)</span>${seg("layout", [["spotlight", "كلاسيك"], ["ticket", "تذكرة"], ["split", "نصّين"], ["minimal", "بسيط"], ["neon", "نيون"]])}</div>
       </section>
       <section class="card grid"><h2>الكلام</h2>
         ${txt("headline", "العنوان", "طلبك رقم", 40)}${txt("waiting_title", "وهو ينتظر", "نحضّر طلبك", 40)}${txt("ready_title", "لما يجهز", "طلبك جاهز!", 40)}${txt("ready_subtitle", "تحتها", "تفضّل استلمه من الكاونتر", 80)}${txt("instruction", "تعليمات المسح", "امسح الباركود عشان يوصلك تنبيه", 90)}
@@ -1290,7 +1304,7 @@ async function ads() {
   const box = $("#adsBox");
   const load = async () => {
     let list;
-    try { list = (await staff("ads_list")).ads; } catch (e) { box.innerHTML += `<p class="err">${esc(e.message)}</p>`; return; }
+    try { list = (await staff("ads_list")).ads || []; } catch (e) { box.innerHTML += `<p class="err">${esc(e.message)}</p>`; return; }
     box.innerHTML = `<h2>إعلانات على التذكرة</h2><p class="hint">صورة عرض تطلع للعميل وهو ينتظر. أقصى شي ٨.</p>
       <div class="grid g2" style="margin-top:12px">${list.map((a) => `<figure style="margin:0;position:relative;border-radius:16px;overflow:hidden;background:var(--field)"><img src="${esc(a.image)}" alt="${esc(a.title || "إعلان")}" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block"><figcaption style="padding:8px 10px;font-size:13px;font-weight:600">${esc(a.title || "بدون عنوان")}${a.ends_at ? `<br><span class="hint">ينتهي ${date(a.ends_at)}</span>` : ""}</figcaption><button class="btn icon sm" style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.55);color:#fff" data-ad="${a.id}" aria-label="احذف الإعلان">${I("trash")}</button></figure>`).join("")}</div>
       ${list.length < 8 ? `<div class="grid" style="margin-top:12px"><div class="grid g2"><div class="field"><label for="at">العنوان (اختياري)</label><input class="input" id="at" maxlength="60" placeholder="خصم ٢٠٪ على الحلا"></div><div class="field"><label for="ae">ينتهي (اختياري)</label><input class="input" id="ae" type="date"></div></div>
