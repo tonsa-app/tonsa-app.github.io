@@ -736,8 +736,9 @@ async function viewLoyalty() {
   main.innerHTML = top("بطاقة الولاء", L.on ? '<span class="chip ok">شغّالة</span> العملاء يجمعون أختام' : '<span class="chip">متوقفة</span> شغّلها من التصميم تحت')
     + `<div class="loy">
       <div class="grid">
-        <section class="card"><h2>ختم أو مكافأة</h2><p class="hint">اكتب رقم بطاقة العميل (تحت الباركود في بطاقته).</p>
-          <form class="row" id="mf" style="margin-top:12px"><label class="sr" for="mem">رقم البطاقة</label><input class="input grow" id="mem" inputmode="numeric" dir="ltr" placeholder="امسح أو اكتب الرقم تحت الباركود" autocomplete="off" autofocus><button class="btn red" type="submit">افتح</button></form>
+        <section class="card"><h2>ختم أو مكافأة</h2><p class="hint">امسح باركود العميل من جواله وينضاف له ختم على طول. لو عنده مكافأة تطلع لك.</p>
+          <button class="btn red lg block" id="scanBtn" type="button" style="margin-top:12px">${I("qr")} امسح باركود العميل</button>
+          <form class="row" id="mf" style="margin-top:10px"><label class="sr" for="mem">رقم البطاقة</label><input class="input grow" id="mem" inputmode="numeric" dir="ltr" placeholder="أو اكتب الرقم تحت الباركود" autocomplete="off"><button class="btn line" type="submit">افتح</button></form>
           <div id="member" style="margin-top:14px"><div class="row" style="gap:16px;align-items:center"><div class="empty-art" style="width:150px;flex:none">${Art.scene("loy2")}</div><p class="hint">الرقم مكتوب تحت الباركود في بطاقة العميل. افتحها وتقدر تختم أو تسلّمه مكافأته.</p></div></div></section>
         ${isManager() ? '<div class="grid g4" id="kpis"></div>' : ""}
         ${isManager() ? `<section class="card"><h2>عملاء غابوا</h2><p class="hint">كانوا يجون ٣ مرات أو أكثر، وآخر زيارة قبل ٣ أسابيع.</p><div id="lapsing">${pl.pro ? '<div class="spin"></div>' : lockCard("في الولاء الاحترافية", "تعرف مين وقف يجيك وتكلمه.")}</div></section>` : ""}
@@ -746,8 +747,15 @@ async function viewLoyalty() {
       <aside class="loy-stage" id="stage" aria-label="معاينة البطاقة"></aside>
     </div>`;
   $("#mf").onsubmit = (e) => { e.preventDefault(); member("member_get", e.submitter); };
+  $("#scanBtn").onclick = () => scanQR(async (txt) => {
+    $("#mem").value = txt.replace(/^TONSA:/i, "");
+    // المسح = ختم على طول، إلا لو عنده مكافأة جاهزة نوريه الخيارين
+    const g = await member("member_get", null, {}, true);
+    if (g && g.card && g.card.rewards > 0) return;
+    member("member_stamp", null, { n: 1 });
+  });
   if (isManager()) {
-    loyalty("loyalty_stats").then((s) => ($("#kpis").innerHTML = [["بطاقات", s.cards], ["رجعوا مرة ثانية", s.returned], ["أختام آخر ٣٠ يوم", s.stamps_30d], ["مكافآت تنتظر", s.pending]].map(([t, v]) => `<div class="kpi"><small>${t}</small><b>${AR(v)}</b></div>`).join(""))).catch(() => {});
+    loyalty("loyalty_stats").then((s) => ($("#kpis").innerHTML = [["العملاء", s.cards], ["أختام اليوم", s.stamps_today ?? 0], ["مكافآت انصرفت اليوم", s.redeemed_today ?? 0], ["مكافآت تنتظر", s.pending]].map(([t, v]) => `<div class="kpi"><small>${t}</small><b>${AR(v)}</b></div>`).join(""))).catch(() => {});
     if (pl.pro) loyalty("loyalty_lapsing").then((r) => ($("#lapsing").innerHTML = r.customers.length ? `<div class="list">${r.customers.map((c) => `<div><b class="grow">${esc(c.name || "عميل")}</b><span class="hint">${AR(c.visits)} زيارات · آخر مرة ${date(c.updated_at)}</span><bdi dir="ltr" class="hint">${esc(c.member)}</bdi></div>`).join("")}</div>` : '<p class="empty">ما فيه أحد غاب. ممتاز!</p>')).catch(() => {});
     $("#toStudio").onclick = () => { S.dView = "card"; };
     $("#stage").innerHTML = studio(loyPreview(L), { p: L.color || "#121715", a: L.accent || "#D9BC84" }); mountCard();
@@ -760,7 +768,7 @@ function loyPreview(L, stamps) {
   return `<div class="lc-host">${LoyalCard.html({ cfg, stamps: stamps ?? Math.max(1, Math.floor((cfg.goal || 10) * 0.6)), rewards: 0, shop: { name: C().name, logo: C().theme?.logo, wash: isWash() } }, { ar: true, qr: false, prev: true, width: 320 })}</div><p class="hint" style="text-align:center">كذا تطلع عند العميل</p>`;
 }
 const mountCard = () => $$(".lc-host").forEach((h) => LoyalCard?.attach?.(h));
-async function member(action, btn, extra = {}) {
+async function member(action, btn, extra = {}, quiet = false) {
   const m = latin($("#mem").value).replace(/\D/g, ""); if (!m) return;
   let r; busy(btn, true);
   try { r = await loyalty(action, { member: m, ...extra }); }
@@ -775,11 +783,11 @@ async function member(action, btn, extra = {}) {
   } finally { busy(btn, false); }
   if (!r) return;
   if (r.recent) {
-    return modal(sheetHead("ختمته قبل شوي") + `<p>هالبطاقة أخذت ختم قبل أقل من دقيقة. تبي تختم مرة ثانية؟</p><div class="row"><button class="btn red grow" id="y">اختم</button><button class="btn line grow" data-close>لا</button></div>`,
+    return modal(sheetHead("ختمته قبل شوي") + `<p>هالبطاقة أخذت ختم قبل أقل من ١٠ دقايق (الختم الجاي بعد ${AR(r.wait || 10)} دقايق). أنت المدير، تبي تختم ولو؟</p><div class="row"><button class="btn red grow" id="y">اختم</button><button class="btn line grow" data-close>لا</button></div>`,
       (mm, close) => ($("#y", mm).onclick = () => { close(); member("member_stamp", null, { ...extra, force: true }); }));
   }
   const c = r.card;
-  if (action === "member_stamp") toast("انضاف الختم");
+  if (action === "member_stamp") { toast(c.rewards > 0 ? "انضاف الختم، وكمّل البطاقة 🎉" : "انضاف الختم"); try { navigator.vibrate?.(60); } catch (_) {} }
   if (action === "member_redeem") toast("استلم المكافأة 🎉");
   let n = 1;
   $("#member").innerHTML = `<div class="row wrap" style="gap:16px;align-items:flex-start"><div class="lc-host">${LoyalCard.html({ ...c, shop: { ...(c.shop || {}), name: C().name, logo: C().theme?.logo } }, { ar: true, qr: false, width: 300 })}</div>
@@ -794,6 +802,37 @@ async function member(action, btn, extra = {}) {
   $("#pl").onclick = () => { n = Math.min(5, n + 1); nv(); };
   $("#stamp").onclick = (e) => member("member_stamp", e.currentTarget, { n });
   $("#redeem") && ($("#redeem").onclick = (e) => member("member_redeem", e.currentTarget));
+  return r;
+}
+// ماسح الباركود بالكاميرا (يشتغل في المتصفح وفي التطبيق)
+async function scanQR(onCode) {
+  let stream, stop = false, det = null;
+  modal(sheetHead("امسح باركود العميل") + `<div class="scan"><video id="sv" playsinline muted></video><i></i></div><p class="hint" id="sh" style="text-align:center">وجّه الكاميرا على الباركود في جوال العميل</p>`,
+    async (mm, close) => {
+      const done = (txt) => { if (stop) return; stop = true; stream?.getTracks().forEach((t) => t.stop()); close(); try { navigator.vibrate?.(40); } catch (_) {} onCode(txt); };
+      mm.addEventListener("close", () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); });
+      const obs = new MutationObserver(() => { if (!document.body.contains(mm)) { stop = true; stream?.getTracks().forEach((t) => t.stop()); obs.disconnect(); } });
+      obs.observe(document.body, { childList: true, subtree: true });
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); }
+      catch (_) { $("#sh", mm).textContent = "ما قدرنا نفتح الكاميرا. اسمح للمتصفح يستخدمها، أو اكتب الرقم تحت الباركود."; return; }
+      const v = $("#sv", mm); v.srcObject = stream; await v.play().catch(() => {});
+      if ("BarcodeDetector" in window) { try { det = new BarcodeDetector({ formats: ["qr_code"] }); } catch (_) {} }
+      if (!det && !window.jsQR) await new Promise((ok) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; sc.onload = ok; sc.onerror = ok; document.head.appendChild(sc); });
+      const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      const tick = async () => {
+        if (stop) return;
+        try {
+          if (v.readyState >= 2) {
+            let txt = null;
+            if (det) { const r = await det.detect(v); txt = r[0]?.rawValue; }
+            else if (window.jsQR) { const w = 480, h = Math.round(w * v.videoHeight / v.videoWidth) || 360; cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h); txt = jsQR(cx.getImageData(0, 0, w, h).data, w, h)?.data; }
+            if (txt && /^(TONSA:)?\d{9,15}$/i.test(txt.trim())) return done(txt.trim());
+          }
+        } catch (_) {}
+        setTimeout(tick, 160);
+      };
+      tick();
+    });
 }
 const LOY_TPL = [
   { id: "noir", t: "أسود فاخر", color: "#121715", accent: "#D9BC84" },
