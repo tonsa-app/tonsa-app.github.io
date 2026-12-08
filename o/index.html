@@ -255,7 +255,7 @@ async function loadCard(){
   const key=c.stamps+'/'+c.rewards;
   if(key===lyKey){ LoyalCard.refreshQR($('loyal'),c); return; } lyKey=key;
   const L=$('loyal'); L.hidden=false;
-  L.innerHTML=LoyalCard.html(c,{ar:isAr,qr:true,prev:lyShown>=0?lyShown:null,wash:!!(lastJ&&lastJ.kind==='carwash')});
+  L.innerHTML=LoyalCard.pass(c,{ar:isAr,prev:lyShown>=0?lyShown:null});
   L.insertAdjacentHTML('beforeend','<div style="text-align:center">'+LoyalCard.walletBtn(c.shop&&c.shop.code,DEV,isAr)+'</div>');
   LoyalCard.attach(L);
   lyShown=c.stamps;

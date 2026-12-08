@@ -39,7 +39,7 @@ const esc=t=>String(t??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'
   const sample={cfg,stamps:Math.min(cfg.goal-1,(cfg.bonus||0)+3),rewards:0,shop:j.shop};
   page.innerHTML=`<h1>${esc(cfg.title||j.shop.name)}</h1>
     <p class="sub">اجمع ${D(cfg.goal)} أختام وخذ <b>${esc(cfg.reward_ar)}</b></p>
-    <div class="cardwrap">${LoyalCard.html(sample,{ar:true,qr:false,width:300})}</div>
+    <div class="cardwrap">${LoyalCard.pass(sample,{ar:true,qr:false})}</div>
     <div class="qrbox">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}<b>امسح بكاميرا جوالك وخذ بطاقتك</b></div>
     <p class="sub">${cfg.bonus>0?`وتبدأ بطاقتك بـ ${D(cfg.bonus)} ${cfg.bonus>1?'أختام':'ختم'} هدية 🎁`:'ما تحتاج تحمّل أي تطبيق'}</p>
     <div class="foot">Tonsa</div>`;

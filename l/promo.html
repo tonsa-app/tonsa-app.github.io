@@ -43,7 +43,7 @@ const nodes={};
   for(const [k,id,scale] of [['post','f1',.32],['story','f2',.2]]){
     const a=document.createElement('div');a.className='art '+k;a.style.background=bg;a.style.color=p.ink;
     a.innerHTML=`<h1>${esc(cfg.title||j.shop.name)}</h1><p class="sub">اجمع ${D(cfg.goal)} أختام وخذ ${esc(cfg.reward_ar)} 🎁</p>
-      <div class="card">${LoyalCard.html(sample,{ar:true,qr:false,width:300})}</div>
+      <div class="card">${LoyalCard.pass(sample,{ar:true,qr:false})}</div>
       <p class="sub">امسح الباركود عند الكاشير وخذ بطاقتك</p><div class="foot">${esc(j.shop.name)}</div>`;
     const f=document.getElementById(id);f.style.width=1080*scale+'px';f.style.height=(k==='post'?1080:1920)*scale+'px';
     a.style.transform=`scale(${scale})`;f.appendChild(a);nodes[k]=a;

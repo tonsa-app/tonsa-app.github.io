@@ -765,7 +765,7 @@ async function viewLoyalty() {
 function loyPreview(L, stamps) {
   if (!window.LoyalCard) return "";
   const cfg = { goal: 10, color: "#121715", icon: "cup", ...L };
-  return `<div class="lc-host">${LoyalCard.html({ cfg, stamps: stamps ?? Math.max(1, Math.floor((cfg.goal || 10) * 0.6)), rewards: 0, shop: { name: C().name, logo: C().theme?.logo, wash: isWash() } }, { ar: true, qr: false, prev: true, width: 320 })}</div><p class="hint" style="text-align:center">كذا تطلع عند العميل</p>`;
+  return `<div class="lc-host">${LoyalCard.pass({ cfg, stamps: stamps ?? Math.max(1, Math.floor((cfg.goal || 10) * 0.6)), rewards: 0, name: "سارة", shop: { name: C().name, logo: C().theme?.logo, wash: isWash() } }, { ar: true, qr: false })}</div><p class="hint" style="text-align:center">كذا تطلع عند العميل</p>`;
 }
 const mountCard = () => $$(".lc-host").forEach((h) => LoyalCard?.attach?.(h));
 async function member(action, btn, extra = {}, quiet = false) {
@@ -790,7 +790,7 @@ async function member(action, btn, extra = {}, quiet = false) {
   if (action === "member_stamp") { toast(c.rewards > 0 ? "انضاف الختم، وكمّل البطاقة 🎉" : "انضاف الختم"); try { navigator.vibrate?.(60); } catch (_) {} }
   if (action === "member_redeem") toast("استلم المكافأة 🎉");
   let n = 1;
-  $("#member").innerHTML = `<div class="row wrap" style="gap:16px;align-items:flex-start"><div class="lc-host">${LoyalCard.html({ ...c, shop: { ...(c.shop || {}), name: C().name, logo: C().theme?.logo } }, { ar: true, qr: false, width: 300 })}</div>
+  $("#member").innerHTML = `<div class="row wrap" style="gap:16px;align-items:flex-start"><div class="lc-host">${LoyalCard.pass({ ...c, shop: { ...(c.shop || {}), name: C().name, logo: C().theme?.logo } }, { ar: true, qr: false })}</div>
     <div class="grid grow" style="min-width:220px">
       <div class="opt"><div class="grow"><b>كم ختم؟</b><span>لو طلب أكثر من شي</span></div><div class="stepper"><button type="button" id="mn" aria-label="أقل">−</button><b id="nv">${AR(1)}</b><button type="button" id="pl" aria-label="أكثر">+</button></div></div>
       <button class="btn red lg" id="stamp">${I("check")} أضف الختم</button>

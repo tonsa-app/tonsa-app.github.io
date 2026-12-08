@@ -249,6 +249,65 @@ const LoyalCard=(()=>{
     const u='https://mqwtgwqyohrrvfjqwtgm.supabase.co/functions/v1/pass/card?s='+encodeURIComponent(shop)+'&d='+encodeURIComponent(dev);
     return `<a class="lc-wallet" href="${u}" aria-label="${ar?'أضف البطاقة إلى Apple Wallet':'Add to Apple Wallet'}"><svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true"><rect x="1" y="1" width="30" height="22" rx="4" fill="#fff"/><rect x="1" y="4" width="30" height="5" fill="#3E8EDE"/><rect x="1" y="8" width="30" height="5" fill="#F5B82E"/><rect x="1" y="12" width="30" height="5" fill="#2DB46E"/><rect x="1" y="16" width="30" height="7" rx="3" fill="#E5303C"/></svg><span><small>${ar?'أضف إلى':'Add to'}</small><b dir="ltr">Apple Wallet</b></span></a>`;
   }
-  return{html,css,attach,palette,glyph,tierOf,badgesOf,hoursState,refreshQR,walletBtn};
+
+  // ---------- بطاقة بنفس شكل بطاقة المحفظة بالضبط (اللي يشوفه العميل هنا = اللي في Apple Wallet) ----------
+  const hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||'');
+  const lumOf=h=>{const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*((n>>8)&255)+0.114*(n&255))/255;};
+  function passGlyph(icon){return ['cup','iced'].includes(icon)?'bean':['car','drop','sparkle','star','heart'].includes(icon)?'star':'cup';}
+  function stampSVG(kind,on,ac,bg){
+    const R=40,lw=R*0.085,op=on?1:0.55, f=on?ac:'none', st=on?'none':ac;
+    if(kind==='bean'){
+      const A=R*0.6,B=R*0.86,pts=[];
+      for(let k=0;k<=24;k++){const t=k/24,v=-0.86+1.72*t;pts.push(`${(Math.sin((t-.5)*Math.PI*1.6)*A*0.28).toFixed(2)},${(v*B*0.92).toFixed(2)}`);}
+      return `<g transform="rotate(35.5)" opacity="${op}"><ellipse rx="${A-(on?0:lw/2)}" ry="${B-(on?0:lw/2)}" fill="${f}" stroke="${st}" stroke-width="${lw}"/><polyline points="${pts.join(' ')}" fill="none" stroke="${on?bg:ac}" stroke-width="${lw*(on?1.05:1)}" stroke-linecap="round"/></g>`;
+    }
+    if(kind==='star'){
+      const P=[];for(let k=0;k<10;k++){const r=k%2?R*0.42:R*0.95,a=-Math.PI/2+k*Math.PI/5;P.push(`${(Math.cos(a)*r).toFixed(2)},${(Math.sin(a)*r+R*0.05).toFixed(2)}`);}
+      return `<polygon points="${P.join(' ')}" fill="${f}" stroke="${st}" stroke-width="${lw*1.2}" stroke-linejoin="round" opacity="${op}"/>`;
+    }
+    const pl=a=>a.map(([x,y])=>`${(x*R).toFixed(2)},${(y*R).toFixed(2)}`).join(' ');
+    const body=[[-.5,-.42],[.5,-.42],[.38,.9],[-.38,.9]],lid=[[-.62,-.62],[.62,-.62],[.62,-.42],[-.62,-.42]],top=[[-.42,-.62],[-.34,-.82],[.34,-.82],[.42,-.62]],band=[[-.465,-.05],[.465,-.05],[.43,.32],[-.43,.32]];
+    if(on) return `<g fill="${ac}"><polygon points="${pl(body)}"/><polygon points="${pl(lid)}"/><polygon points="${pl(top)}"/><polygon points="${pl(band)}" fill="${bg}"/></g>`;
+    return `<g fill="none" stroke="${ac}" stroke-width="${lw}" stroke-linejoin="round" opacity="${op}"><polygon points="${pl(body)}"/><polygon points="${pl(lid)}"/><polyline points="${pl(top)}"/><polygon points="${pl(band)}" stroke-width="${lw*.8}"/></g>`;
+  }
+  function pass(c,o){
+    o=o||{}; const ar=o.ar!==false, cfg=c.cfg||{};
+    const bg=hexOk(cfg.color)?cfg.color:'#121715', light=lumOf(bg)>0.6;
+    const fg=hexOk(cfg.ink)?cfg.ink:(light?'#1B1418':'#FFFFFF');
+    const ac=hexOk(cfg.accent)?cfg.accent:(light?'#B81F3A':'#F5B82E');
+    const goal=Math.max(1,Math.min(20,Number(cfg.goal)||10)), n=Math.max(0,Math.min(goal,c.stamps||0)), prev=o.prev==null?n:o.prev;
+    const rows=goal<=5?1:goal<=12?2:3, per=Math.ceil(goal/rows), kind=passGlyph(cfg.icon||'cup');
+    const W=375,H=144,cell=Math.min((W-44)/per,(H-24)/rows);
+    let g='';
+    for(let i=0;i<goal;i++){
+      const row=Math.floor(i/per), inRow=row===rows-1?goal-per*(rows-1):per, col=i%per;
+      const x0=(W+inRow*cell)/2, y0=(H-rows*cell)/2, cx=x0-(col+.5)*cell, cy=y0+(row+.5)*cell, s=(cell*0.42)/40;
+      const fresh=i<n&&i>=prev;
+      g+=`<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) scale(${s.toFixed(3)})"><g class="${fresh?'pc-new':''}" style="animation-delay:${fresh?(i-prev)*.18:0}s">${stampSVG(kind,i<n,ac,bg)}</g></g>`;
+    }
+    const logo=c.shop&&c.shop.logo, name=cfg.title||(c.shop&&c.shop.name)||'Tonsa';
+    const reward=(ar?cfg.reward_ar:(cfg.reward_en||cfg.reward_ar))||(ar?'مشروبك علينا':'Your treat');
+    const ready=(c.rewards||0)>0;
+    const T=(a,e)=>ar?a:e;
+    return `<div class="pc" style="--pbg:${bg};--pfg:${fg};--pac:${ac}">
+      <div class="pc-top"><div class="pc-logo">${logo?`<img src="${esc(logo)}" alt="">`:`<img src="/icon.png" alt=""><b>${esc(name)}</b>`}</div>
+        <div class="pc-h"><small>${T('أختام','Stamps')}</small><b dir="ltr">${n}/${goal}</b></div></div>
+      <svg class="pc-strip" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T(`${n} من ${goal} أختام`,`${n} of ${goal} stamps`)}">${g}</svg>
+      <div class="pc-f">${c.name?`<div><small>${T('الاسم','Name')}</small><b>${esc(c.name)}</b></div>`:''}
+        <div><small>${ready?T('مكافأتك جاهزة','Reward ready'):T('المكافأة','Reward')}</small><b>${ready?'🎉 ':''}${esc(reward)}</b></div></div>
+      ${o.qr===false?'':`<div class="pc-qr lc-qr">${window.qrcode&&c.member?qrInner(c):''}</div>`}
+    </div>`;
+  }
+  const passCss=`.pc{width:100%;max-width:340px;border-radius:16px;background:var(--pbg);color:var(--pfg);padding:14px 0 18px;box-shadow:0 22px 50px -22px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06);font-family:-apple-system,"SF Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;text-align:start}
+.pc-top{display:flex;justify-content:space-between;align-items:flex-start;padding:0 16px;min-height:50px}
+.pc-logo{display:flex;align-items:center;gap:10px;max-width:70%}.pc-logo img{height:46px;max-width:160px;object-fit:contain;border-radius:8px}.pc-logo b{font-weight:600;font-size:19px}
+.pc-h{text-align:end;line-height:1.1}.pc-h small{display:block;color:var(--pac);font-size:13px}.pc-h b{font:500 22px/1.1 ui-monospace,"SF Mono",monospace;letter-spacing:.02em}
+.pc-strip{display:block;width:100%;height:auto;margin:10px 0 4px}
+.pc-f{display:flex;justify-content:space-between;gap:12px;padding:6px 16px 0}.pc-f>div{min-width:0}.pc-f>div:last-child{text-align:end}.pc-f>div:only-child{text-align:start}
+.pc-f small{display:block;color:var(--pac);font-size:13px;letter-spacing:.02em}.pc-f b{display:block;font-weight:400;font-size:21px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-qr{background:#fff;color:#111;border-radius:10px;width:178px;margin:26px auto 0;padding:12px 12px 8px;text-align:center}.pc-qr svg{width:100%;height:auto;display:block}.pc-qr b{display:block;font:500 12px/1.4 -apple-system,system-ui,sans-serif;margin-top:6px;direction:ltr;letter-spacing:.03em}
+.pc-new{animation:pcstamp .6s cubic-bezier(.2,1.5,.4,1) both;transform-box:fill-box;transform-origin:center}@keyframes pcstamp{0%{transform:scale(2.2);opacity:0}65%{transform:scale(.9);opacity:1}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pc-new{animation:none}}`;
+  return{html,css:css+passCss,pass,attach,palette,glyph,tierOf,badgesOf,hoursState,refreshQR,walletBtn};
 })();
 window.LoyalCard=LoyalCard;

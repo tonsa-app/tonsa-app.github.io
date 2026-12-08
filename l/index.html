@@ -221,7 +221,7 @@ function render(c){
   const name=c.shop&&c.shop.name||'';
   document.title=T('بطاقة ','Card · ')+name;
   $('title').textContent=name; $('sub').textContent=T('طلّع الباركود للكاشير كل ما تطلب','Show this barcode at the counter every time you order');
-  $('card').innerHTML=LoyalCard.html(c,{ar:isAr,qr:true,prev:prev});
+  $('card').innerHTML=LoyalCard.pass(c,{ar:isAr,prev:prev});
   LoyalCard.attach($('card'));
   bellUI(c);
   $('tip').hidden=false;
